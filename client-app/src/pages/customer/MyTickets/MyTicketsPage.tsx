@@ -36,11 +36,6 @@ export default function MyTicketsPage() {
 
   const { generalError, handleApiError, clearAllErrors } = useApiFormErrors();
 
-  function handleSearchChange(newSearchTerm: string) {
-    setSearchTerm(newSearchTerm);
-    setPageNumber(1);
-  }
-
   function handleStatusChange(newStatus: TicketStatus | undefined) {
     setStatus(newStatus);
     setPageNumber(1);
@@ -49,6 +44,7 @@ export default function MyTicketsPage() {
   useEffect(() => {
     const timeout = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
+      setPageNumber(1);
     }, 400);
 
     return () => clearTimeout(timeout);
@@ -63,7 +59,7 @@ export default function MyTicketsPage() {
         const response = await getMyTickets({
           pageNumber,
           pageSize,
-          searchTerm,
+          searchTerm: debouncedSearchTerm,
           status,
         });
 
@@ -109,9 +105,10 @@ export default function MyTicketsPage() {
       <div className={styles.ticketFilters}>
         <TicketSearch
           searchTerm={searchTerm}
-          onSearchChange={handleSearchChange}
+          onSearchChange={setSearchTerm}
           isLoading={isLoading}
         />
+
         <TicketStatusFilter
           status={status}
           onStatusChange={handleStatusChange}

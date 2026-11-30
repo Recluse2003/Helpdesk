@@ -56,7 +56,7 @@ namespace Helpdesk.Api.Features.Tickets.GetSupportQueue
 
     public record GetSupportQueueRequest(
         int PageNumber = 1,
-        int PageSize = 10,
+        int PageSize = 15,
         TicketStatus? Status = null,
         TicketPriority? Priority = null,
         string? SearchTerm = null,

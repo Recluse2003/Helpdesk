@@ -25,7 +25,6 @@ namespace Helpdesk.Api.Migrations
             modelBuilder.Entity("Helpdesk.Api.Domain.Entities.EscalationRequest", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
@@ -81,7 +80,6 @@ namespace Helpdesk.Api.Migrations
             modelBuilder.Entity("Helpdesk.Api.Domain.Entities.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
@@ -117,7 +115,6 @@ namespace Helpdesk.Api.Migrations
             modelBuilder.Entity("Helpdesk.Api.Domain.Entities.Ticket", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid?>("AssignedToId")
@@ -138,6 +135,9 @@ namespace Helpdesk.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -164,7 +164,6 @@ namespace Helpdesk.Api.Migrations
             modelBuilder.Entity("Helpdesk.Api.Domain.Entities.TicketActivity", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid?>("ActorUserId")
@@ -185,12 +184,17 @@ namespace Helpdesk.Api.Migrations
                     b.Property<bool>("IsPublic")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("TargetUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("TicketId")
                         .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
                     b.HasIndex("ActorUserId");
+
+                    b.HasIndex("TargetUserId");
 
                     b.HasIndex("TicketId");
 
@@ -200,7 +204,6 @@ namespace Helpdesk.Api.Migrations
             modelBuilder.Entity("Helpdesk.Api.Domain.Entities.TicketMessage", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("AuthorUserId")
@@ -481,6 +484,11 @@ namespace Helpdesk.Api.Migrations
                     b.HasOne("Helpdesk.Api.Infrastructure.Persistence.Models.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Helpdesk.Api.Infrastructure.Persistence.Models.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("TargetUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Helpdesk.Api.Domain.Entities.Ticket", null)

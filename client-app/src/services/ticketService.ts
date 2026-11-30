@@ -67,8 +67,10 @@ export interface GetSupportQueueRequest {
   pageSize?: number;
   status?: TicketStatus;
   priority?: TicketPriority;
-  customerId?: string;
+  searchTerm?: string;
   assigneeId?: string;
+  assignedToMe?: boolean;
+  unassignedOnly?: boolean;
   sortBy?: TicketSortBy;
   sortDescending?: boolean;
 }
@@ -93,8 +95,8 @@ export interface QueueTicketDto {
   createdById: string;
   createdByDisplayName: string;
   createdByImageUrl: string | null;
-  assignedAgentId: string;
-  assignedAgentDisplayName: string;
+  assignedAgentId: string | null;
+  assignedAgentDisplayName: string | null;
   assignedAgentImageUrl: string | null;
 }
 

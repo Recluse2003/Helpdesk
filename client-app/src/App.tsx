@@ -12,6 +12,7 @@ import { Role } from "./types/authTypes";
 import CreateTicketPage from "./pages/customer/CreateTicket/CreateTicketPage";
 import MyTicketsPage from "./pages/customer/MyTickets/MyTicketsPage";
 import AgentDashboardPage from "./pages/agent/Dashboard/AgentDashboardPage";
+import SupportQueuePage from "./pages/agent/SupportQueue/SupportQueuePage";
 
 function App() {
   return (
@@ -32,8 +33,15 @@ function App() {
           <Route path="/tickets/create" element={<CreateTicketPage />} />
         </Route>
 
-        <Route element={<PrivateRoutes allowedRoles={[Role.SUPPORTAGENT]} />}>
+        <Route
+          element={
+            <PrivateRoutes
+              allowedRoles={[Role.SUPPORTAGENT, Role.ADMINISTRATOR]}
+            />
+          }
+        >
           <Route path="/agent/dashboard" element={<AgentDashboardPage />} />
+          <Route path="support-queue" element={<SupportQueuePage />} />
         </Route>
 
         <Route
