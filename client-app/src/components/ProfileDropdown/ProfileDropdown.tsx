@@ -11,7 +11,6 @@ export default function ProfileDropdown() {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const { user, logout } = useAuth();
-  const navigate = useNavigate();
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -59,7 +58,6 @@ export default function ProfileDropdown() {
 
     try {
       await logout();
-      navigate("/auth/login", { replace: true });
     } catch (error) {
       console.error("Logout failed:", error);
     }

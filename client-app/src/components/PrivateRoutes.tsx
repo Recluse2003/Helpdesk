@@ -14,7 +14,7 @@ export default function PrivateRoutes({ allowedRoles }: PrivateRoutesProps) {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/auth/login" replace />;
   }
 
   const hasRequiredRole = user?.roles?.some((role) =>

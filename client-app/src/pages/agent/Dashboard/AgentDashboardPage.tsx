@@ -35,7 +35,7 @@ export default function AgentDashboardPage() {
   }, [clearAllErrors, handleApiError]);
 
   return (
-    <>
+    <div className={styles.container}>
       <div className={styles.header}>
         <h1>Dashboard</h1>
         <p>Here's what's happening with your tickets today.</p>
@@ -46,7 +46,7 @@ export default function AgentDashboardPage() {
       {generalError ? (
         <p className={styles.errorMessage}>{generalError}</p>
       ) : (
-        <>
+        <div className={styles.mainContent}>
           <AgentDashboardStatistics
             assignedTicketCount={dashboardData?.assignedTicketCount ?? 0}
             unassignedTicketCount={dashboardData?.unassignedTicketCount ?? 0}
@@ -63,8 +63,8 @@ export default function AgentDashboardPage() {
           <AgentDashboardTickets
             tickets={dashboardData?.ticketsNeedingAttention ?? []}
           />
-        </>
+        </div>
       )}
-    </>
+    </div>
   );
 }

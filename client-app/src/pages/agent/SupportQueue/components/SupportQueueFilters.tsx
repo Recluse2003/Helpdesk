@@ -18,6 +18,12 @@ interface SupportQueueFiltersProps {
   onClearFilters: () => void;
 }
 
+const ASSIGNMENT_OPTIONS: { value: AssignmentFilter; label: string }[] = [
+  { value: "all", label: "All tickets" },
+  { value: "mine", label: "Assigned to me" },
+  { value: "unassigned", label: "Unassigned" },
+];
+
 export default function SupportQueueFilters({
   status,
   priority,
@@ -32,111 +38,122 @@ export default function SupportQueueFilters({
 }: SupportQueueFiltersProps) {
   return (
     <>
-      <div className={styles.searchContainer}>
-        <label htmlFor="search" className={styles.hidden}>
-          Filter tickets by search term
-        </label>
+      <div className={styles.primaryFiltersContainer}>
+        <div className={styles.searchContainer}>
+          <label htmlFor="search" className={styles.hidden}>
+            Filter tickets by search term
+          </label>
 
-        <Search size={18} />
+          <Search size={18} />
 
-        <input
-          id="search"
-          name="search"
-          type="search"
-          value={searchTerm}
-          onChange={(e) => onSearchChange(e.target.value)}
-          disabled={isLoading}
-          placeholder="Search tickets..."
-          aria-label="Search tickets"
-        />
-
-        {searchTerm && (
-          <button
-            type="button"
-            onClick={() => onSearchChange("")}
+          <input
+            id="search"
+            name="search"
+            type="search"
+            value={searchTerm}
+            onChange={(e) => onSearchChange(e.target.value)}
             disabled={isLoading}
-            aria-label="Clear search"
+            placeholder="Search tickets..."
+            aria-label="Search tickets"
+          />
+
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => onSearchChange("")}
+              disabled={isLoading}
+              aria-label="Clear search"
+            >
+              <X size={18} />
+            </button>
+          )}
+        </div>
+
+        <div className={styles.filterContainer}>
+          <label htmlFor="status" className={styles.hidden}>
+            Filter tickets by status
+          </label>
+
+          <select
+            id="status"
+            name="status"
+            value={status ?? ""}
+            onChange={(e) =>
+              onStatusChange(
+                e.target.value === ""
+                  ? undefined
+                  : (e.target.value as TicketStatus),
+              )
+            }
+            disabled={isLoading}
+            className={styles.filter}
           >
-            <X size={18} />
-          </button>
-        )}
-      </div>
+            <option value="">All statuses</option>
 
-      <div className={styles.filterContainer}>
-        <label htmlFor="status" className={styles.hidden}>
-          Filter tickets by status
-        </label>
+            {Object.values(TicketStatus).map((status) => (
+              <option key={status} value={status}>
+                {ticketStatusLabels[status]}
+              </option>
+            ))}
+          </select>
 
-        <select
-          id="status"
-          name="status"
-          value={status ?? ""}
-          onChange={(e) =>
-            onStatusChange(
-              e.target.value === ""
-                ? undefined
-                : (e.target.value as TicketStatus),
-            )
-          }
-          disabled={isLoading}
-          className={styles.filter}
-        >
-          <option value="">All statuses</option>
+          <label htmlFor="priority" className={styles.hidden}>
+            Filter tickets by priority
+          </label>
 
-          {Object.values(TicketStatus).map((status) => (
-            <option key={status} value={status}>
-              {ticketStatusLabels[status]}
-            </option>
-          ))}
-        </select>
+          <select
+            id="priority"
+            name="priority"
+            value={priority ?? ""}
+            onChange={(e) =>
+              onPriorityChange(
+                e.target.value === ""
+                  ? undefined
+                  : (e.target.value as TicketPriority),
+              )
+            }
+            disabled={isLoading}
+            className={styles.filter}
+          >
+            <option value="">All priorities</option>
 
-        <label htmlFor="priority" className={styles.hidden}>
-          Filter tickets by priority
-        </label>
-
-        <select
-          id="priority"
-          name="priority"
-          value={priority ?? ""}
-          onChange={(e) =>
-            onPriorityChange(
-              e.target.value === ""
-                ? undefined
-                : (e.target.value as TicketPriority),
-            )
-          }
-          disabled={isLoading}
-          className={styles.filter}
-        >
-          <option value="">All statuses</option>
-
-          {Object.values(TicketPriority).map((priority) => (
-            <option key={priority} value={priority}>
-              {priority}
-            </option>
-          ))}
-        </select>
+            {Object.values(TicketPriority).map((priority) => (
+              <option key={priority} value={priority}>
+                {priority}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className={styles.assignmentContainer}>
-        <label htmlFor="assignment" className={styles.hidden}>
-          Filter tickets by assignment
-        </label>
+        <fieldset className={styles.radioGroup} disabled={isLoading}>
+          <legend className={styles.hidden}>
+            Filter tickets by assignment
+          </legend>
 
-        <select
-          id="assignment"
-          name="assignment"
-          value={assignmentFilter}
-          onChange={(e) =>
-            onAssignmentChange(e.target.value as AssignmentFilter)
-          }
-          disabled={isLoading}
-          className={styles.assignmentFilter}
-        >
-          <option value="all">All tickets</option>
-          <option value="mine">Assigned to me</option>
-          <option value="unassigned">Unassigned</option>
-        </select>
+          {ASSIGNMENT_OPTIONS.map((option) => {
+            const inputId = `assignment-${option.value}`;
+            return (
+              <div key={option.value} className={styles.radioOption}>
+                <input
+                  type="radio"
+                  id={inputId}
+                  name="assignment"
+                  value={option.value}
+                  checked={assignmentFilter === option.value}
+                  onChange={(e) =>
+                    onAssignmentChange(e.target.value as AssignmentFilter)
+                  }
+                  className={styles.assignmentFilter}
+                />
+                <label htmlFor={inputId} className={styles.radioLabel}>
+                  {option.label}
+                </label>
+              </div>
+            );
+          })}
+        </fieldset>
 
         <button type="button" onClick={onClearFilters}>
           Clear filters

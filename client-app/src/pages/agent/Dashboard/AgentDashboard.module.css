@@ -1,3 +1,22 @@
+.container {
+    display: flex;
+    flex-direction: column;
+    max-width: 1200px;
+    width: 100%;
+    padding: 1rem;
+    border: 1px solid var(--card-border);
+    border-radius: 0.75rem;
+    background-color: var(--card-background);
+    color: var(--card-text)
+}
+
+.container hr {
+    border: none;
+    border-top: 1px solid var(--card-border);
+    margin: 0 0 1rem;
+}
+
+
 .header {
     display: flex;
     flex-direction: column;
@@ -20,6 +39,12 @@ hr {
     border: none;
     border-top: 1px solid var(--card-border);
     margin: 0 0 1rem;
+}
+
+.mainContent {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
 }
 
 .agentStatistics {
@@ -45,11 +70,11 @@ hr {
 
 .tickets, .recentActivities {
     padding: 1rem;
-    background: var(--card-background);
+    background: var(--card-input-background);
     border: 1px solid var(--card-border);
     border-radius: 8px;
 }
-
+c
 .sectionHeader {
     display: flex;
     justify-content: space-between;

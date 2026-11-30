@@ -4,6 +4,7 @@ import {
   type QueueTicketDto,
 } from "../../../../services/ticketService";
 import SupportQueueTableRow from "./SupportQueueTableRow";
+import styles from "../SupportQueue.module.css";
 
 interface SupportQueueTableProps {
   queueTickets: QueueTicketDto[] | undefined;
@@ -32,47 +33,68 @@ export default function SupportQueueTable({
   }
 
   return (
-    <table>
-      <tr>
-        <th>
-          <button onClick={() => handleSort(TicketSortBy.TITLE)}>
-            Ticket
-            {sortBy === TicketSortBy.TITLE &&
-              (sortDescending ? <ArrowDown /> : <ArrowUp />)}
-          </button>
-        </th>
+    <div className={styles.tableContainer}>
+      <table className={styles.table}>
+        <thead>
+          <tr>
+            <th>
+              <button
+                className={styles.sortButton}
+                onClick={() => handleSort(TicketSortBy.TITLE)}
+              >
+                Ticket
+                {sortBy === TicketSortBy.TITLE &&
+                  (sortDescending ? <ChevronDown /> : <ChevronUp />)}
+              </button>
+            </th>
 
-        <th>
-          <button onClick={() => handleSort(TicketSortBy.STATUS)}>
-            Status
-            {sortBy === TicketSortBy.STATUS &&
-              (sortDescending ? <ArrowDown /> : <ArrowUp />)}
-          </button>
-        </th>
+            <th>
+              <button
+                className={styles.sortButton}
+                onClick={() => handleSort(TicketSortBy.STATUS)}
+              >
+                Status
+                {sortBy === TicketSortBy.STATUS &&
+                  (sortDescending ? <ChevronDown /> : <ChevronUp />)}
+              </button>
+            </th>
 
-        <th>
-          <button onClick={() => handleSort(TicketSortBy.PRIORITY)}>
-            Priority
-            {sortBy === TicketSortBy.PRIORITY &&
-              (sortDescending ? <ArrowDown /> : <ArrowUp />)}
-          </button>
-        </th>
+            <th>
+              <button
+                className={styles.sortButton}
+                onClick={() => handleSort(TicketSortBy.PRIORITY)}
+              >
+                Priority
+                {sortBy === TicketSortBy.PRIORITY &&
+                  (sortDescending ? <ChevronDown /> : <ChevronUp />)}
+              </button>
+            </th>
 
-        <th>Requester</th>
-        <th>Assigned To</th>
+            <th>Requester</th>
+            <th>Assigned To</th>
 
-        <th>
-          <button onClick={() => handleSort(TicketSortBy.UPDATED_AT)}>
-            Last Updated
-            {sortBy === TicketSortBy.UPDATED_AT &&
-              (sortDescending ? <ArrowDown /> : <ArrowUp />)}
-          </button>
-        </th>
-      </tr>
+            <th>
+              <button
+                className={styles.sortButton}
+                onClick={() => handleSort(TicketSortBy.UPDATED_AT)}
+              >
+                Updated
+                {sortBy === TicketSortBy.UPDATED_AT &&
+                  (sortDescending ? <ChevronDown /> : <ChevronUp />)}
+              </button>
+            </th>
+          </tr>
+        </thead>
 
-      {queueTickets?.map((queueTicket: QueueTicketDto) => (
-        <SupportQueueTableRow key={queueTicket.id} queueTicket={queueTicket} />
-      ))}
-    </table>
+        <tbody>
+          {queueTickets?.map((queueTicket: QueueTicketDto) => (
+            <SupportQueueTableRow
+              key={queueTicket.id}
+              queueTicket={queueTicket}
+            />
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

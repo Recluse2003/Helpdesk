@@ -1,0 +1,318 @@
+.container {
+    display: flex;
+    flex-direction: column;
+    max-width: 1200px;
+    width: 100%;
+    padding: 1rem;
+    border: 1px solid var(--card-border);
+    border-radius: 0.75rem;
+    background-color: var(--card-background);
+    color: var(--card-text)
+}
+
+.container hr {
+    border: none;
+    border-top: 1px solid var(--card-border);
+    margin: 0 0 1rem;
+}
+
+.header {
+    display: flex;
+    flex-direction: column;
+}
+
+.header h1 {
+    color: var(--card-text)
+}
+
+.header p {
+    color: var(--card-text-muted);
+}
+
+.hidden {
+    display: none;
+}
+
+.primaryFiltersContainer {
+    display: flex;
+    flex-direction: row;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+@media (max-width: 768px) {
+    .primaryFiltersContainer {
+        flex-direction: column;
+    }
+}
+
+.searchContainer {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    max-width: 420px;
+
+    gap: 10px;
+    
+    padding: 8px 10px;
+
+    background-color: var(--card-input-background);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+
+    color: var(--card-input-text);
+    font-size: 0.9rem;
+    transition: border-color 0.2s ease;
+}
+
+.searchContainer:focus-within {
+    border-color: var(--button-primary-background-hover);
+}
+
+.searchContainer > svg {
+    flex-shrink: 0;
+}
+
+.searchContainer input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+
+    border: none;
+    outline: none;
+    background: transparent;
+
+    color: var(--card-text);
+    font-family: inherit;
+    font-size: 0.875rem;
+}
+
+.searchContainer input::placeholder {
+    color: var(--card-text-muted);
+}
+
+.searchContainer input:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.searchContainer button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+
+    color: var(--text-card-muted);
+    cursor: pointer;
+    transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.searchContainer button:hover:not(:disabled) {
+    color: var(--card-text);
+    background-color: var(--button-primary-background-hover);
+}
+
+.searchContainer button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.searchContainer input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.filterContainer {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.filter {
+    width: 100%;
+    max-width: 180px;
+    
+    padding: 8px 10px;
+
+    appearance: none;
+    background-color: var(--card-input-background);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+
+    color: var(--card-input-text);
+    font-family: inherit;
+    font-size: 0.875rem;
+
+    cursor: pointer;
+    outline: none;
+
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23AAB7C8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+}
+
+.filter:focus {
+    border-color: var(--button-primary-background-hover);
+}
+
+.filter:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.filter option {
+    background-color: var(--card-background);
+    color: var(--card-text);
+}
+
+.assignmentContainer {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+}
+
+.radioGroup {
+    display: flex;
+    gap: 0.5rem;
+    border: none;
+    padding: 0;
+    margin: 0;
+}
+
+.radioOption {
+    position: relative;
+}
+
+.assignmentFilter {
+    -webkit-appearance: none;
+    appearance: none;
+    position: absolute;
+    opacity: 0;
+    margin: 0;
+    width: 0;
+    height: 0;
+}
+
+.assignmentFilter + label {
+    display: inline-block;
+    padding: 2px 10px;
+    background-color: var(--card-input-background);
+    border: 1px solid var(--card-border);
+    border-radius: 1rem;
+    font-size: 0.75rem;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s ease;
+}
+
+.assignmentFilter:checked + label {
+    background-color: var(--button-primary-background);
+    color: #ffffff;
+    border-color: var(--button-primary-background);
+}
+
+.assignmentFilter + label:hover {
+    background-color: var(--button-primary-background-hover);
+}
+
+.assignmentContainer button {
+    padding: 2px 10px;
+    background-color: var(--button-primary-background);
+    border: 0px;
+    border-radius: 1rem;
+}
+
+.assignmentContainer button:hover {
+    background-color: var(--button-primary-background-hover);
+}
+
+.tableContainer {
+    background: #26272c;
+    border: 1px solid #393a40;
+    border-radius: 10px;
+    overflow-x: auto;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.table th:nth-child(1) {
+    width: 30%;
+}
+
+.table th:nth-child(2),
+.table th:nth-child(3) {
+    width: 12%;
+}
+
+.table th:nth-child(4),
+.table th:nth-child(5) {
+    width: 18%;
+}
+
+.table thead {
+    background: #202126;
+}
+
+.table th {
+    padding: 14px 18px;
+    color: #a0a1aa;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.sortButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 0;
+    border: none;
+    background: transparent;
+
+    color: inherit;
+    font: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
+
+    cursor: pointer;
+    transition: color 150ms ease;
+}
+
+.sortButton:hover {
+    color: #e7e7eb;
+}
+
+.sortButton svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    color: #e7e7eb;
+}
+
+.sortButton:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: 2px;
+}
+
+.table td {
+    padding: 16px 18px;
+    color: #e7e7eb;
+    border-top: 1px solid #393a40;
+}
+
+.table tbody tr {
+    transition: background 150ms ease;
+}
+
+.table tbody tr:hover {
+    background: #303137;
+}

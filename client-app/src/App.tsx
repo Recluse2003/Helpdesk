@@ -41,7 +41,7 @@ function App() {
           }
         >
           <Route path="/agent/dashboard" element={<AgentDashboardPage />} />
-          <Route path="support-queue" element={<SupportQueuePage />} />
+          <Route path="/tickets/queue" element={<SupportQueuePage />} />
         </Route>
 
         <Route

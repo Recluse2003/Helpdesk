@@ -1,3 +1,4 @@
+import { UserRound } from "lucide-react";
 import styles from "./TicketUserDisplay.module.css";
 
 interface TicketUserDisplayProps {
@@ -11,11 +12,9 @@ export default function TicketUserDisplay({
 }: TicketUserDisplayProps) {
   return (
     <div className={styles.ticketUser}>
-      {imageUrl ? (
-        <img src={imageUrl} />
-      ) : (
-        <div className="ticket-user-avatar">{displayName}</div>
-      )}
+      <div className={styles.avatar}>
+        {imageUrl ? <img src={imageUrl} alt="" /> : <UserRound />}
+      </div>
 
       <span>{displayName}</span>
     </div>

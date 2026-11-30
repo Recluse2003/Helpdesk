@@ -32,6 +32,8 @@ namespace Helpdesk.Api.Infrastructure.Persistence.Services
 
             // Check if admin already exists
             var admin = await userManager.FindByEmailAsync(adminEmail);
+
+            // Creates admin account if it does not already exist
             if (admin == null)
             {
                 admin = new ApplicationUser
@@ -44,7 +46,31 @@ namespace Helpdesk.Api.Infrastructure.Persistence.Services
 
                 // Create user and assign Admin role
                 await userManager.CreateAsync(admin, "Admin123!");
-                await userManager.AddToRoleAsync(admin, "Administrator");
+                await userManager.AddToRoleAsync(admin, RoleNames.Administrator);
+            }
+        }
+
+        public static async Task SeedAgentAccountAsync(UserManager<ApplicationUser> userManager)
+        {
+            var agentEmail = "agent@gmail.com";
+
+            // Check if agent already exists
+            var agent = await userManager.FindByEmailAsync(agentEmail);
+
+            // Creates agent account if it does not already exist
+            if (agent == null)
+            {
+                agent = new ApplicationUser
+                {
+                    DisplayName = "agent",
+                    UserName = agentEmail,
+                    Email = agentEmail,
+                    EmailConfirmed = true
+                };
+
+                // Create user and assign Support Agent role
+                await userManager.CreateAsync(agent, "Agent123!");
+                await userManager.AddToRoleAsync(agent, RoleNames.SupportAgent);
             }
         }
     }

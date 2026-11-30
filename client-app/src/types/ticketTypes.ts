@@ -10,8 +10,8 @@ export type TicketPriority =
 
 export const TicketStatus = {
   OPEN: "Open",
-  INPROGRESS: "InProgress",
-  AWAITINGCUSTOMERRESPONSE: "AwaitingCustomerResponse",
+  ACTIVE: "Active",
+  AWAITING_CUSTOMER_RESPONSE: "AwaitingCustomerResponse",
   RESOLVED: "Resolved",
   CLOSED: "Closed",
 };
@@ -23,11 +23,11 @@ export const TicketActivityType = {
   ASSIGNED: "Assigned",
   REASSIGNED: "Reassigned",
   UNASSIGNED: "Unassigned",
-  STATUSCHANGED: "StatusChanged",
-  PRIORITYCHANGED: "PriorityChanged",
-  ESCALATIONREQUESTED: "EscalationRequested",
-  ESCALATIONACCEPTED: "EscalationAccepted",
-  ESCALATIONREJECTED: "EscalationRejected",
+  STATUS_CHANGED: "StatusChanged",
+  PRIORITY_CHANGED: "PriorityChanged",
+  ESCALATION_REQUESTED: "EscalationRequested",
+  ESCALATION_ACCEPTED: "EscalationAccepted",
+  ESCALATION_REJECTED: "EscalationRejected",
   REOPENED: "Reopened",
 };
 

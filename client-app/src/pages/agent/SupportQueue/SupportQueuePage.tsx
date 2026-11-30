@@ -29,8 +29,6 @@ export default function SupportQueuePage() {
     useState<AssignmentFilter>("all");
 
   const [assigneeId, setAssigneeId] = useState<string | undefined>();
-  const [assignedToMe, setAssignedToMe] = useState<boolean>(false);
-  const [unassignedOnly, setUnassignedOnly] = useState<boolean>(false);
 
   const [sortBy, setSortBy] = useState<TicketSortBy>(TicketSortBy.UPDATED_AT);
   const [sortDescending, setSortDescending] = useState<boolean>(true);
@@ -121,8 +119,7 @@ export default function SupportQueuePage() {
     priority,
     debouncedSearchTerm,
     assigneeId,
-    assignedToMe,
-    unassignedOnly,
+    assignmentFilter,
     sortBy,
     sortDescending,
     clearAllErrors,
@@ -138,6 +135,8 @@ export default function SupportQueuePage() {
         <p>Support queue</p>
       </div>
 
+      <hr />
+
       <SupportQueueFilters
         status={status}
         priority={priority}
@@ -150,6 +149,8 @@ export default function SupportQueuePage() {
         onAssignmentChange={handleAssignmentChange}
         onClearFilters={handleClearFilters}
       />
+
+      <hr />
 
       <SupportQueueTable
         queueTickets={supportQueueData?.items}

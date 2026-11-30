@@ -201,6 +201,7 @@ using (var scope = app.Services.CreateScope())
     // Seed roles and admin user
     await IdentitySeeder.SeedRolesAsync(roleManager);
     await IdentitySeeder.SeedAdminAccountAsync(userManager);
+    await IdentitySeeder.SeedAgentAccountAsync(userManager);
 }
 
 app.Run();

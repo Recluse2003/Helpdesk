@@ -24,26 +24,26 @@ function getActivityDescription(activity: AgentRecentActivityDto): string {
     case TicketActivityType.REASSIGNED:
       return target
         ? `${actor} reassigned this ticket to ${target}`
-        : `This ticket has been reassigned`;
+        : `${actor} reassigned this ticket`;
 
     case TicketActivityType.UNASSIGNED:
       return target
         ? `${actor} unassigned ${target} from this ticket`
         : `${actor} unassigned this ticket`;
 
-    case TicketActivityType.STATUSCHANGED:
+    case TicketActivityType.STATUS_CHANGED:
       return `${actor} changed the ticket status`;
 
-    case TicketActivityType.PRIORITYCHANGED:
+    case TicketActivityType.PRIORITY_CHANGED:
       return `${actor} changed the ticket priority`;
 
-    case TicketActivityType.ESCALATIONREQUESTED:
+    case TicketActivityType.ESCALATION_REQUESTED:
       return `${actor} requested an escalation`;
 
-    case TicketActivityType.ESCALATIONACCEPTED:
+    case TicketActivityType.ESCALATION_ACCEPTED:
       return `${actor} accepted the escalation`;
 
-    case TicketActivityType.ESCALATIONREJECTED:
+    case TicketActivityType.ESCALATION_REJECTED:
       return `${actor} rejected the escalation`;
 
     case TicketActivityType.REOPENED:

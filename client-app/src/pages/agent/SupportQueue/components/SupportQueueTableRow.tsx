@@ -16,7 +16,6 @@ export default function SupportQueueTableRow({
     <tr>
       <td>
         <Link to={`/tickets/${queueTicket.id}`}>{queueTicket.title}</Link>
-        <small>#{queueTicket.id}</small>
       </td>
 
       <td>

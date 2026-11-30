@@ -6,7 +6,7 @@ export function getAuthenticatedUserPath(roles: Role[]): string {
   }
 
   if (roles.includes(Role.SUPPORTAGENT)) {
-    return "/";
+    return "/agent/dashboard";
   }
 
   if (roles.includes(Role.CUSTOMER)) {
