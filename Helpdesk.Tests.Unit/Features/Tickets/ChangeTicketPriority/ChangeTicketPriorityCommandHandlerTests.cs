@@ -75,7 +75,7 @@ public class ChangeTicketPriorityCommandHandlerTests
             ticket.Claim(assignedAgentId.Value, "Test Agent");
 
         if (status == TicketStatus.Active)
-            ticket.StartProgress();
+            ticket.StartTicket();
 
         if (status == TicketStatus.Resolved)
         {

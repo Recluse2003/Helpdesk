@@ -118,7 +118,7 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.CreateTicket
 
             ticket.Activities.Should().ContainSingle();
 
-            ticket.Activities.First().EventType.Should().Be(TicketActivityType.Created);
+            ticket.Activities.First().ActivityType.Should().Be(TicketActivityType.Created);
         }
     }
 }

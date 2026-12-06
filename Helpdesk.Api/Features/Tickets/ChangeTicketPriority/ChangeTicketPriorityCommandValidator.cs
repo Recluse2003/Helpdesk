@@ -11,7 +11,7 @@ namespace Helpdesk.Api.Features.Tickets.ChangeTicketPriority
         {
             RuleFor(x => x.UserId)
                 .NotEmpty()
-                .WithMessage("A support agent must be specified.");
+                .WithMessage("A user must be specified.");
 
             RuleFor(x => x.TicketId)
                 .NotEmpty()

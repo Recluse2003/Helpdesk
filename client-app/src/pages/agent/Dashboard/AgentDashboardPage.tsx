@@ -36,10 +36,10 @@ export default function AgentDashboardPage() {
 
   return (
     <div className={styles.container}>
-      <div className={styles.header}>
+      <header className={styles.header}>
         <h1>Dashboard</h1>
         <p>Here's what's happening with your tickets today.</p>
-      </div>
+      </header>
 
       <hr />
 

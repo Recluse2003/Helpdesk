@@ -16,7 +16,7 @@ export default function AuthLayout() {
       return <Navigate to="/" replace />;
     }
 
-    if (user.roles.includes(Role.SUPPORTAGENT)) {
+    if (user.roles.includes(Role.SUPPORT_AGENT)) {
       return <Navigate to="/" replace />;
     }
 

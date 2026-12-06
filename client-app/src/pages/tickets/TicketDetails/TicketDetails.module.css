@@ -1,0 +1,249 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+
+    height: calc(100dvh - var(--navbar-height) - 2rem);
+    width: 100%;
+    max-width: 1000px;
+
+    min-height: 0;
+    background: var(--card-background);
+    border: 1px solid var(--card-border);
+    border-radius: 0.75rem;
+}
+
+.header {
+    width: 100%;
+    padding: 1rem;
+    color: var(--card-text);
+    border-bottom: 1px solid var(--card-border);
+}
+
+.header p {
+    color: var(--card-text-muted);
+}
+
+.content {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.content h2 {
+    color: var(--card-text);
+    font-size: 1rem;
+}
+
+.conversation {
+    width: 100%;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.timeline {
+    display: flex;
+    flex-direction: column-reverse;
+    align-content: center;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    gap: 0.5rem;
+}
+
+.dateDivider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--card-text);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.dateDivider::before,
+.dateDivider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--card-text-muted);
+}
+
+.dateDivider span {
+    white-space: nowrap;
+}
+
+.timelineGroup {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.5rem;
+}
+
+.ticketActivity {
+    color: var(--card-text-muted);
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+.ticketMessage {
+    background-color: #2F3137;
+    color: var(--card-text);
+    padding: 0.5rem;
+    border-radius: 0.5rem;
+    white-space: pre-wrap; 
+    word-break: break-word;
+    overflow-wrap: anywhere;
+}
+
+.ticketMessageHeader {
+    display: flex;
+    justify-content: space-between;
+}
+
+.ticketMessageTime {
+    color: var(--card-text-muted);
+}
+
+.internalNote {
+    background: rgba(217, 153, 45, 0.08);
+    border: 1px solid rgba(217, 153, 45, 0.3);
+}
+
+.internalNoteLabel {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #d3901e;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.replyForm {
+    display: flex;
+    flex-direction: column;
+    padding-top: 1rem;
+    border-top: 1px solid var(--card-border);
+}
+
+.replyField {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.replyField textarea {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    resize: none;
+    background-color: var(--card-input-background);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+    color: var(--card-input-text);
+    overflow-y: auto;
+    font: inherit;
+    font-size: 0.8rem;
+    transition: border-color 0.2s ease;
+}
+
+.replyField textarea:focus {
+    outline: none;
+    border-color: var(--button-primary-background-hover);
+}
+
+.replyFormFooter {
+    display: flex;
+    align-items: center;
+    padding-top: 0.5rem;
+}
+
+.replyVisibilitySelector {
+    display: flex;
+    gap: 0.5rem;
+    border: none;
+    padding: 0px;
+    border: 0px;
+}
+
+.visibilityOption {
+    display: inline-block;
+    padding: 3px 10px;
+    background-color: var(--card-input-background);
+    border: 1px solid var(--card-border);
+    border-radius: 1rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #ffffff;
+    position: relative;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.visibilityOption.selected {
+    background-color: var(--button-primary-background);
+    color: #ffffff;
+    border-color: var(--button-primary-background);
+}
+
+.visibilityOption:has(input:disabled) {
+    opacity: 0.5; 
+    cursor: not-allowed;
+}
+
+.visibilityOption input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    margin: 0;
+}
+
+.replyButton {
+    padding: 8px 10px;
+    color: #ffffff;
+    background-color: var(--button-primary-background);
+    font-weight: 600;
+    border: 0px;
+    border-radius: 1rem;
+    margin-left: auto;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.replyButton:hover {
+    background-color: var(--button-primary-background-hover);
+}
+
+.replyButton:disabled {
+    opacity: 0.5; 
+    cursor: not-allowed;
+}
+
+.replyButton:disabled:hover {
+    background-color: var(--button-primary-background);
+}
+
+
+.sidebar {
+    background-color: #2F3137;
+    color: var(--card-text);
+    padding: 0.5rem;
+    width: 100%;
+    max-width: 200px;
+    min-width: 200px;
+    overflow-y: auto;
+    min-height: 0;
+}
+
+.sidebar h3 {
+    margin: 0;
+    padding: 0;
+    color: var(--card-text-muted);
+    font-size: 0.7rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05rem;
+}

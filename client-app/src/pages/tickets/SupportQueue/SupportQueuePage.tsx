@@ -128,12 +128,12 @@ export default function SupportQueuePage() {
 
   return (
     <div className={styles.container}>
-      <div className={styles.header}>
+      <header className={styles.header}>
         <div>
           <h1>Support queue</h1>
         </div>
         <p>Support queue</p>
-      </div>
+      </header>
 
       <hr />
 

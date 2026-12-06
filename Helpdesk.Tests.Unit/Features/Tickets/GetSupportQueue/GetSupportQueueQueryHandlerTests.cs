@@ -113,7 +113,7 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetSupportQueue
                 customer.Id,
                 "In progress ticket");
 
-            inProgressTicket.StartProgress();
+            inProgressTicket.StartTicket();
             await _context.SaveChangesAsync();
 
             var query = new GetSupportQueueQuery(Status: TicketStatus.Active);

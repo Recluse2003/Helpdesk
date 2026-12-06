@@ -49,10 +49,10 @@ export default function CreateTicketPage() {
   return (
     <div className={styles.content}>
       <div className={styles.formContainer}>
-        <div className={styles.header}>
+        <header className={styles.header}>
           <h1>Create a Ticket</h1>
           <p>Describe your issue and our support team will help you.</p>
-        </div>
+        </header>
 
         <hr />
 

@@ -18,5 +18,6 @@
   "[javascriptreact]": {
     "editor.tabSize": 2,
     "editor.defaultFormatter": "esbenp.prettier-vscode"
-  }
+  },
+  "dotnet.defaultSolution": "Helpdesk.slnx"
 }

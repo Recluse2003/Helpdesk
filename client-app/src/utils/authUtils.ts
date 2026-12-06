@@ -2,10 +2,10 @@ import { Role } from "../types/authTypes";
 
 export function getAuthenticatedUserPath(roles: Role[]): string {
   if (roles.includes(Role.ADMINISTRATOR)) {
-    return "/";
+    return "/admin/dashboard";
   }
 
-  if (roles.includes(Role.SUPPORTAGENT)) {
+  if (roles.includes(Role.SUPPORT_AGENT)) {
     return "/agent/dashboard";
   }
 

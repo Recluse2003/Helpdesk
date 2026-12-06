@@ -17,7 +17,7 @@ namespace Helpdesk.Api.Infrastructure.Persistence.Configurations
             builder.Property(ta => ta.Id)
                 .ValueGeneratedNever(); 
 
-            builder.Property(ta => ta.EventType)
+            builder.Property(ta => ta.ActivityType)
                 .HasConversion<string>()
                 .HasMaxLength(50)
                 .IsRequired();

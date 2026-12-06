@@ -27,7 +27,7 @@ namespace Helpdesk.Api.Features.Tickets.ChangeTicketPriority
         }
 
         /// <summary>
-        /// Processes the change ticket priority request. 
+        /// Processes a change ticket priority request. 
         /// </summary>
         /// <param name="command">Contains the ID of the requester, the ID of the ticket, and the new priority.</param>
         /// <param name="cancellationToken">A token used to cancel the asynchronous operation.</param>

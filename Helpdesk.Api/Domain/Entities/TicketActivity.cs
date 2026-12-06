@@ -16,7 +16,7 @@ namespace Helpdesk.Api.Domain.Entities
         /// <summary>
         /// Gets the type of event recorded by the activity.
         /// </summary>
-        public TicketActivityType EventType { get; private set; }
+        public TicketActivityType ActivityType { get; private set; }
 
         /// <summary>
         /// Gets a value indicating whether the activity is visible to the ticket customer.
@@ -54,7 +54,7 @@ namespace Helpdesk.Api.Domain.Entities
         /// Creates a new activity associated with a specified support ticket.
         /// </summary>
         /// <param name="ticketId">The unique identifier of the associated ticket.</param>
-        /// <param name="eventType">The type of activity being recorded.</param>
+        /// <param name="activityType">The type of activity being recorded.</param>
         /// <param name="actorUserId">The unique identifier of the user performing the activity.</param>
         /// <param name="actorUserId">The unique identifier of the user being targeted by the activity.</param>
         /// <param name="details">Optional details describing the activity.</param>
@@ -62,7 +62,7 @@ namespace Helpdesk.Api.Domain.Entities
         /// <exception cref="DomainException">
         /// Thrown when the ticket or actor identifier is invalid, or when the activity details exceed 1000 characters.
         /// </exception>
-        public TicketActivity(Guid ticketId, TicketActivityType eventType, Guid? actorUserId, Guid? targetUserId = null, string? details = null, bool isPublic = true)
+        public TicketActivity(Guid ticketId, TicketActivityType activityType, Guid? actorUserId, Guid? targetUserId = null, string? details = null, bool isPublic = true)
         {
             if (details != null && details.Length > 1000)
                 throw new DomainException("A ticket activity's details cannot exceed 1000 characters.");
@@ -74,7 +74,7 @@ namespace Helpdesk.Api.Domain.Entities
                 throw new DomainException("A valid activity actor must be specified.");
 
             Id = Guid.NewGuid();
-            EventType = eventType;
+            ActivityType = activityType;
             IsPublic = isPublic;
             Details = details;
             TicketId = ticketId;

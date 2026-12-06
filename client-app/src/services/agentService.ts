@@ -28,7 +28,7 @@ export interface AgentDashboardTicketDto {
 export interface AgentRecentActivityDto {
   ticketId: string;
   ticketTitle: string;
-  eventType: TicketActivityType;
+  activityType: TicketActivityType;
   details: string | null;
   createdAt: string;
   actorUserId: string | null;

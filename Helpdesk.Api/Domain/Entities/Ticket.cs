@@ -153,13 +153,13 @@ namespace Helpdesk.Api.Domain.Entities
 
             AssignedToId = agentId;
             UpdatedAt = DateTime.UtcNow;
+            Status = TicketStatus.Active;
 
             AddActivity(new TicketActivity(
                 Id,
                 TicketActivityType.Assigned,
-                agentId,
-                null,
-                $"Ticket claimed by {agentDisplayName}."));
+                agentId)
+            );
         }
 
         /// <summary>
@@ -200,6 +200,7 @@ namespace Helpdesk.Api.Domain.Entities
 
             AssignedToId = assigneeId;
             UpdatedAt = DateTime.UtcNow;
+            Status = TicketStatus.Active;
 
             AddActivity(new TicketActivity(
                     Id,
@@ -215,41 +216,91 @@ namespace Helpdesk.Api.Domain.Entities
         {
             AssignedToId = null;
             UpdatedAt = DateTime.UtcNow;
+            Status = TicketStatus.Open;
         }
 
         /// <summary>
         /// Changes the priority of the ticket.
         /// </summary>
-        /// <param name="priority">The new priority level.</param>
-        /// <param name="agentId">The unique identifier of the user making the change.</param>
-        public void ChangePriority(TicketPriority priority, Guid agentId)
+        /// <param name="newPriority">The new priority level.</param>
+        /// <param name="userId">The unique identifier of the user making the change.</param>
+        public void ChangePriority(TicketPriority newPriority, Guid userId)
         {
-            if (Priority == priority)
+            if (Priority == newPriority)
                 return;
 
             var previousPriority = Priority;
 
-            Priority = priority;
+            Priority = newPriority;
             UpdatedAt = DateTime.UtcNow;
 
             AddActivity(new TicketActivity(
                 Id,
                 TicketActivityType.PriorityChanged,
-                agentId,
-                null,
-                $"Ticket priority changed from {previousPriority} to {priority}."));
+                userId,
+                details: $"{previousPriority} to {newPriority}."));
         }
 
         /// <summary>
-        /// Moves an open ticket into the InProgress status.
+        /// Changes the status of the ticket.
+        /// </summary>
+        /// <param name="newStatus">The new status.</param>
+        /// <param name="userId">The unique identifier of the user making the change.</param>
+        public void ChangeStatus(TicketStatus newStatus, Guid userId)
+        {
+            if (Status == newStatus)
+                return;
+
+            var previousStatus = Status;
+
+            // Validate the transition.
+            bool isValidTransition = (Status, newStatus) switch
+            {
+                (TicketStatus.Active, TicketStatus.AwaitingCustomerResponse) => true,
+                (TicketStatus.Active, TicketStatus.Resolved) => true,
+
+                (TicketStatus.AwaitingCustomerResponse, TicketStatus.Active) => true,
+                (TicketStatus.AwaitingCustomerResponse, TicketStatus.Resolved) => true,
+
+                (TicketStatus.Resolved, TicketStatus.Active) => true,
+
+                // Admin and customers may close a ticket at any status
+                (TicketStatus.Open, TicketStatus.Closed) => true,
+                (TicketStatus.Active, TicketStatus.Closed) => true,
+                (TicketStatus.Resolved, TicketStatus.Closed) => true,
+                (TicketStatus.AwaitingCustomerResponse, TicketStatus.Closed) => true,
+
+                // Admin may reopen a closed ticket if required
+                (TicketStatus.Closed, TicketStatus.Active) => true,
+
+                _ => false
+            };
+
+            if (!isValidTransition)
+                throw new DomainException($"Cannot change ticket status from '{previousStatus}' to '{newStatus}'.");
+
+            Status = newStatus;
+            UpdatedAt = DateTime.UtcNow;
+
+            bool isReopen = previousStatus == TicketStatus.Closed && newStatus == TicketStatus.Active;
+
+            AddActivity(new TicketActivity(
+                Id,
+                isReopen ? TicketActivityType.Reopened : TicketActivityType.StatusChanged,
+                userId,
+                details: isReopen ? null : $"{previousStatus} to {newStatus}"));
+        }
+
+        /// <summary>
+        /// Moves an open ticket into the Active state.
         /// </summary>
         /// <exception cref="DomainException">
         /// Thrown when the ticket is not currently open.
         /// </exception>
-        public void StartProgress()
+        public void StartTicket()
         {
             if (Status != TicketStatus.Open)
-                throw new DomainException("Only open tickets can be moved into progress.");
+                throw new DomainException("Only open tickets can be moved into active.");
 
             Status = TicketStatus.Active;
             UpdatedAt = DateTime.UtcNow;
@@ -309,12 +360,12 @@ namespace Helpdesk.Api.Domain.Entities
         /// Marks the ticket as resolved.
         /// </summary>
         /// <exception cref="DomainException">
-        /// Thrown when the ticket is not open or in progress.
+        /// Thrown when the ticket is not active or waiting.
         /// </exception>
         public void Resolve()
         {
-            if (Status is not TicketStatus.Open and not TicketStatus.Active)
-                throw new DomainException("Only open or in-progress tickets can be resolved.");
+            if (Status is not TicketStatus.Active and not TicketStatus.AwaitingCustomerResponse)
+                throw new DomainException("Only active or waiting tickets can be resolved.");
 
             Status = TicketStatus.Resolved;
             UpdatedAt = DateTime.UtcNow;
@@ -389,16 +440,10 @@ namespace Helpdesk.Api.Domain.Entities
 
             _escalationRequests.Add(escalationRequest);
 
-            string details = proposedRecipientDisplayName != null
-                ? $"{requesterDisplayName} requested an escalation to {proposedRecipientDisplayName}."
-                : $"{requesterDisplayName} requested an escalation.";
-
-
             AddActivity(new TicketActivity(
                 Id,
                 TicketActivityType.EscalationRequested,
                 escalationRequest.RequestedByUserId,
-                details: details,
                 isPublic: false));
         }
 
@@ -469,8 +514,13 @@ namespace Helpdesk.Api.Domain.Entities
                 Id,
                 TicketActivityType.EscalationAccepted,
                 administratorId,
-                details: $"{administratorDisplayName} accepted the escalation request and reassigned the ticket from {previousSupportAgentDisplayName} to {newSupportAgentDisplayName}.",
                 isPublic: false));
+
+            AddActivity(new TicketActivity(
+                Id,
+                TicketActivityType.Reassigned,
+                administratorId,
+                newSupportAgentId));
         }
 
         /// <summary>
@@ -521,7 +571,6 @@ namespace Helpdesk.Api.Domain.Entities
                 Id,
                 TicketActivityType.EscalationRejected,
                 administratorId,
-                details: $"{administratorDisplayName} rejected the escalation request.",
                 isPublic: false));
         }
     }

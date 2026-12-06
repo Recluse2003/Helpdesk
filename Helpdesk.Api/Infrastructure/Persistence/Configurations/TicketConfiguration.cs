@@ -27,7 +27,7 @@ namespace Helpdesk.Api.Infrastructure.Persistence.Configurations
 
             builder.Property(t => t.Status)
                 .HasConversion<string>()
-                .HasMaxLength(20)
+                .HasMaxLength(30)
                 .IsRequired();
 
             builder.Property(t => t.Priority)

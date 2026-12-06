@@ -45,7 +45,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             ticket.UpdatedAt.Should().Be(ticket.CreatedAt);
 
             ticket.Activities.Should().ContainSingle();
-            ticket.Activities.Single().EventType.Should().Be(TicketActivityType.Created);
+            ticket.Activities.Single().ActivityType.Should().Be(TicketActivityType.Created);
         }
 
         [Fact]
@@ -153,7 +153,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             ticket.AssignedToId.Should().Be(agentId);
             ticket.UpdatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
 
-            ticket.Activities.Should().ContainSingle(x => x.EventType == TicketActivityType.Assigned);
+            ticket.Activities.Should().ContainSingle(x => x.ActivityType == TicketActivityType.Assigned);
         }
 
         [Fact]
@@ -217,7 +217,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
 
             // Assert
             ticket.AssignedToId.Should().Be(assigneeId);
-            ticket.Activities.Should().ContainSingle(x => x.EventType == TicketActivityType.Assigned);
+            ticket.Activities.Should().ContainSingle(x => x.ActivityType == TicketActivityType.Assigned);
         }
 
         [Fact]
@@ -378,7 +378,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             ticket.Priority.Should().Be(newPriority);
             ticket.UpdatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
 
-            ticket.Activities.Should().ContainSingle(x => x.EventType == TicketActivityType.PriorityChanged);
+            ticket.Activities.Should().ContainSingle(x => x.ActivityType == TicketActivityType.PriorityChanged);
         }
 
         [Fact]

@@ -37,7 +37,18 @@ export async function changeTicketPriority(
   ticketId: string,
   request: ChangeTicketPriorityRequest,
 ): Promise<void> {
-  await api.post(`/tickets/${ticketId}/priority`, request);
+  await api.patch(`/tickets/${ticketId}/priority`, request);
+}
+
+export interface ChangeTicketStatusRequest {
+  status: TicketStatus;
+}
+
+export async function changeTicketStatus(
+  ticketId: string,
+  request: ChangeTicketStatusRequest,
+): Promise<void> {
+  await api.patch(`/tickets/${ticketId}/status`, request);
 }
 
 export async function claimTicket(ticketId: string): Promise<void> {
@@ -118,17 +129,34 @@ export interface TicketDetailsResponse {
   priority: TicketPriority;
   createdAt: string;
   updatedAt: string;
+
+  createdById: string;
+  createdByDisplayName: string;
+  createdByImageUrl: string | null;
+
+  assignedAgentId: string | null;
+  assignedAgentDisplayName: string | null;
+  assignedAgentImageUrl: string | null;
+
   timeline: TicketTimelineItemDto[];
 }
 
 export interface TicketTimelineItemDto {
   id: string;
   type: TicketTimelineItemType;
-  actorName: string;
+  isPublic: boolean;
+
+  actorUserId: string | null;
+  actorDisplayName: string;
+  actorImageUrl: string | null;
+  targetDisplayName: string | null;
+
   createdAt: string;
+
   content: string | null;
-  details: string | null;
+
   activityType: TicketActivityType | null;
+  details: string | null;
 }
 
 export const TicketTimelineItemType = {
@@ -142,9 +170,7 @@ export type TicketTimelineItemType =
 export async function getTicketDetails(
   ticketId: string,
 ): Promise<TicketDetailsResponse> {
-  const { data } = await api.get<TicketDetailsResponse>(
-    `/tickets/${ticketId}/priority`,
-  );
+  const { data } = await api.get<TicketDetailsResponse>(`/tickets/${ticketId}`);
 
   return data;
 }

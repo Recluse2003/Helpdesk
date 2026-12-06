@@ -67,16 +67,41 @@ namespace Helpdesk.Api.Features.Tickets.GetTicketDetails
             }
 
             var ticket = await ticketQuery
-                .Select(t => new
-                {
-                    t.Id,
-                    t.Title,
-                    t.Description,
-                    t.Status,
-                    t.Priority,
-                    t.CreatedAt,
-                    t.UpdatedAt
-                })
+                .Join(
+                    _context.Users,
+                    ticket => ticket.CreatedById,
+                    user => user.Id,
+                    (ticket, customer) => new { ticket, customer }
+                )
+                .GroupJoin(
+                    _context.Users,
+                    x => x.ticket.AssignedToId,
+                    user => (Guid?)user.Id,
+                    (x, users) => new { x.ticket, x.customer, users }
+                )
+                .SelectMany(
+                    x => x.users.DefaultIfEmpty(),
+                    (x, assignee) => new 
+                    {
+                        x.ticket.Id,
+                        x.ticket.Title,
+                        x.ticket.Description,
+                        x.ticket.Status,
+                        x.ticket.Priority,
+                        x.ticket.CreatedAt,
+                        x.ticket.UpdatedAt,
+
+                        CreatedById = x.ticket.CreatedById,
+                        CreatedByDisplayName = x.customer.DisplayName,
+                        CreatedByImageUrl = (string?)null,
+
+                        AssignedAgentId = x.ticket.AssignedToId,
+                        AssignedAgentDisplayName = assignee != null
+                            ? assignee.DisplayName
+                            : null,
+                        AssignedAgentImageUrl = (string?)null
+                    }
+                )
                 .FirstOrDefaultAsync(cancellationToken);
 
             if (ticket == null)
@@ -98,7 +123,11 @@ namespace Helpdesk.Api.Features.Tickets.GetTicketDetails
                     (message, author) => new TicketTimelineItemDto(
                         message.Id,
                         TicketTimelineItemType.Message,
+                        message.IsPublic,
+                        author.Id,
                         author.DisplayName,
+                        null,
+                        null,
                         message.CreatedAt,
                         message.Content,
                         null, 
@@ -117,37 +146,60 @@ namespace Helpdesk.Api.Features.Tickets.GetTicketDetails
             var activities = await activitiesQuery
                 .ToListAsync(cancellationToken);
 
-            // Retrieve the names of activity actors.
-            var actorIds = activities
-                .Where(a => a.ActorUserId.HasValue)
-                .Select(a => a.ActorUserId!.Value)
+            // Retrieve the names of activity actors and targets.
+            var activityUserIds = activities
+                .SelectMany(a => new[] { a.ActorUserId, a.TargetUserId })
+                .Where(id => id.HasValue)
+                .Select(id => id!.Value)
                 .Distinct()
                 .ToList();
 
-            var actors = await _context.Users
-                .Where(u => actorIds.Contains(u.Id))
+            var activityUsers = await _context.Users
+                .AsNoTracking()
+                .Where(u => activityUserIds.Contains(u.Id))
                 .ToDictionaryAsync(
                     u => u.Id,
                     u => u.DisplayName,
                     cancellationToken);
 
+
             // Convert activities into timeline items.
             var activityItems = activities.Select(a =>
-               new TicketTimelineItemDto(
-                   a.Id,
-                   TicketTimelineItemType.Activity,
-                   a.ActorUserId.HasValue &&
-                   actors.TryGetValue(a.ActorUserId.Value, out var actorName) ? actorName : "System",
-                   a.CreatedAt,
-                   null,
-                   a.Details,
-                   a.EventType
-               )).ToList();
+            {
+                string actorName = "System";
+                string? targetName = null;
+
+                if (a.ActorUserId.HasValue &&
+                    activityUsers.TryGetValue(a.ActorUserId.Value, out var actor))
+                {
+                    actorName = actor;
+                }
+
+                if (a.TargetUserId.HasValue &&
+                    activityUsers.TryGetValue(a.TargetUserId.Value, out var target))
+                {
+                    targetName = target;
+                }
+
+                return new TicketTimelineItemDto(
+                    a.Id,
+                    TicketTimelineItemType.Activity,
+                    a.IsPublic,
+                    a.ActorUserId,
+                    actorName,
+                    null,
+                    targetName,
+                    a.CreatedAt,
+                    null,
+                    a.ActivityType,
+                    a.Details
+                );
+            }).ToList();
 
             // Convert messages into timeline items, and add it to the existing timeline, then sort. 
             var timeline = messages
                 .Concat(activityItems)
-                .OrderBy(item => item.CreatedAt)
+                .OrderByDescending(item => item.CreatedAt)
                 .ThenBy(item => item.Id)
                 .ToList();
 
@@ -160,6 +212,15 @@ namespace Helpdesk.Api.Features.Tickets.GetTicketDetails
                 ticket.Priority,
                 ticket.CreatedAt,
                 ticket.UpdatedAt,
+
+                ticket.CreatedById,
+                ticket.CreatedByDisplayName,
+                ticket.CreatedByImageUrl,
+
+                ticket.AssignedAgentId,
+                ticket.AssignedAgentDisplayName,
+                ticket.AssignedAgentImageUrl,
+
                 timeline
             );
 

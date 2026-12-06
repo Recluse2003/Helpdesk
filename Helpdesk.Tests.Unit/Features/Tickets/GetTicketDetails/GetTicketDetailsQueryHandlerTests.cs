@@ -346,7 +346,7 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketDetails
 
             result.Value.Timeline.Should().Contain(
                 x => x.Details == "System-generated activity" &&
-                     x.ActorName == "System");
+                     x.ActorDisplayName == "System");
         }
 
         [Fact]
@@ -382,7 +382,7 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketDetails
 
             result.Value.Timeline.Should().Contain(
                 x => x.Details == "Activity by deleted user" &&
-                     x.ActorName == "System");
+                     x.ActorDisplayName == "System");
         }
 
         [Fact]

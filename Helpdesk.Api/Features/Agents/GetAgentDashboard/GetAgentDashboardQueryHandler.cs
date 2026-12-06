@@ -94,7 +94,7 @@ namespace Helpdesk.Api.Features.Agents.GetAgentDashboard
                         .Where(ticket => ticket.Id == activity.TicketId)
                         .Select(ticket => ticket.Title)
                         .FirstOrDefault() ?? "Unknown ticket",
-                    activity.EventType,
+                    activity.ActivityType,
                     activity.Details,
                     activity.CreatedAt,
                     activity.ActorUserId,

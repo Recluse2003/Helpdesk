@@ -12,7 +12,8 @@ import { Role } from "./types/authTypes";
 import CreateTicketPage from "./pages/customer/CreateTicket/CreateTicketPage";
 import MyTicketsPage from "./pages/customer/MyTickets/MyTicketsPage";
 import AgentDashboardPage from "./pages/agent/Dashboard/AgentDashboardPage";
-import SupportQueuePage from "./pages/agent/SupportQueue/SupportQueuePage";
+import SupportQueuePage from "./pages/tickets/SupportQueue/SupportQueuePage";
+import TicketDetailsPage from "./pages/tickets/TicketDetails/TicketDetailsPage";
 
 function App() {
   return (
@@ -33,20 +34,33 @@ function App() {
           <Route path="/tickets/create" element={<CreateTicketPage />} />
         </Route>
 
+        <Route element={<PrivateRoutes allowedRoles={[Role.SUPPORT_AGENT]} />}>
+          <Route path="/agent/dashboard" element={<AgentDashboardPage />} />
+        </Route>
+
         <Route
           element={
             <PrivateRoutes
-              allowedRoles={[Role.SUPPORTAGENT, Role.ADMINISTRATOR]}
+              allowedRoles={[Role.ADMINISTRATOR, Role.SUPPORT_AGENT]}
             />
           }
         >
-          <Route path="/agent/dashboard" element={<AgentDashboardPage />} />
           <Route path="/tickets/queue" element={<SupportQueuePage />} />
         </Route>
 
         <Route
-          element={<PrivateRoutes allowedRoles={[Role.ADMINISTRATOR]} />}
-        ></Route>
+          element={
+            <PrivateRoutes
+              allowedRoles={[
+                Role.CUSTOMER,
+                Role.SUPPORT_AGENT,
+                Role.ADMINISTRATOR,
+              ]}
+            />
+          }
+        >
+          <Route path="/tickets/:ticketId" element={<TicketDetailsPage />} />
+        </Route>
       </Route>
 
       <Route path="/" element={<Navigate to="/auth/login" replace />} />

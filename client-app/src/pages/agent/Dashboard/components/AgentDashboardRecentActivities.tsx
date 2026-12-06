@@ -1,57 +1,11 @@
 import { Link } from "react-router";
 import type { AgentRecentActivityDto } from "../../../../services/agentService";
-import { TicketActivityType } from "../../../../types/ticketTypes";
 import { formatDateTime } from "../../../../utils/dateUtils";
 import styles from "../AgentDashboard.module.css";
+import getActivityDescription from "../../../../utils/ticketActivity";
 
 interface AgentDashboardRecentActivitiesProps {
   recentActivities: AgentRecentActivityDto[];
-}
-
-function getActivityDescription(activity: AgentRecentActivityDto): string {
-  const actor = activity.actorDisplayName ?? "System";
-  const target = activity.targetDisplayName;
-
-  switch (activity.eventType) {
-    case TicketActivityType.CREATED:
-      return `${actor} created this ticket`;
-
-    case TicketActivityType.ASSIGNED:
-      return target
-        ? `${actor} assigned this ticket to ${target}`
-        : `${actor} claimed this ticket`;
-
-    case TicketActivityType.REASSIGNED:
-      return target
-        ? `${actor} reassigned this ticket to ${target}`
-        : `${actor} reassigned this ticket`;
-
-    case TicketActivityType.UNASSIGNED:
-      return target
-        ? `${actor} unassigned ${target} from this ticket`
-        : `${actor} unassigned this ticket`;
-
-    case TicketActivityType.STATUS_CHANGED:
-      return `${actor} changed the ticket status`;
-
-    case TicketActivityType.PRIORITY_CHANGED:
-      return `${actor} changed the ticket priority`;
-
-    case TicketActivityType.ESCALATION_REQUESTED:
-      return `${actor} requested an escalation`;
-
-    case TicketActivityType.ESCALATION_ACCEPTED:
-      return `${actor} accepted the escalation`;
-
-    case TicketActivityType.ESCALATION_REJECTED:
-      return `${actor} rejected the escalation`;
-
-    case TicketActivityType.REOPENED:
-      return `${actor} has reopened this ticket`;
-
-    default:
-      return "Ticket activity recorded";
-  }
 }
 
 export default function AgentDashboardRecentActivities({

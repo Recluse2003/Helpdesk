@@ -30,7 +30,7 @@ export default function Sidebar({
 
   const isCustomer = user?.roles.includes(Role.CUSTOMER);
   const isAdmin = user?.roles.includes(Role.ADMINISTRATOR);
-  const isSupportAgent = user?.roles.includes(Role.SUPPORTAGENT);
+  const isSupportAgent = user?.roles.includes(Role.SUPPORT_AGENT);
 
   return (
     <>

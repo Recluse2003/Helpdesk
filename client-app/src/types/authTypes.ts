@@ -1,6 +1,6 @@
 export const Role = {
   ADMINISTRATOR: "Administrator",
-  SUPPORTAGENT: "SupportAgent",
+  SUPPORT_AGENT: "SupportAgent",
   CUSTOMER: "Customer",
 } as const;
 

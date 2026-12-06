@@ -8,7 +8,7 @@ namespace Helpdesk.Api.Features.Agents.GetAgentDashboard
     /// </summary>
     /// <param name="TicketId">The unique identifier of the <see cref="Ticket"/> the recent activity is from.</param>
     /// <param name="TicketTitle">The title of the <see cref="Ticket"/> the recent activity is from.</param>
-    /// <param name="EventType">The type of event or change recorded by the activity.</param>
+    /// <param name="ActivityType">The type of activity recorded by the entity.</param>
     /// <param name="Details">Optional additional information describing the activity..</param>
     /// <param name="CreatedAt">The date and time that the activity occured at.</param>
     /// <param name="ActorUserId">The unique identifier of the user who performed the activity, or null if the activity was 
@@ -22,7 +22,7 @@ namespace Helpdesk.Api.Features.Agents.GetAgentDashboard
     public record AgentRecentActivityDto(
         Guid TicketId,
         string TicketTitle,
-        TicketActivityType EventType,
+        TicketActivityType ActivityType,
         string? Details,
         DateTime CreatedAt,
         Guid? ActorUserId,

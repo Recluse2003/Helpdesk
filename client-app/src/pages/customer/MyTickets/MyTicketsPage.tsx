@@ -86,13 +86,13 @@ export default function MyTicketsPage() {
 
   return (
     <div className={styles.container}>
-      <div className={styles.header}>
+      <header className={styles.header}>
         <div>
           <h1>My Tickets</h1>
           <Link to="/tickets/create">Create Ticket</Link>
         </div>
         <p>Manage and track your support requests</p>
-      </div>
+      </header>
 
       <hr />
 

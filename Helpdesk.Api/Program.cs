@@ -143,6 +143,8 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
+builder.Services.AddSignalR();
+
 builder.Services.AddScoped<ITokenService, TokenService>();
 
 builder.Services

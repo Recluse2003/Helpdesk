@@ -10,8 +10,8 @@
     background-color: #1d4ed8;
 }
 
-.InProgress {
-    background-color: #92400e;
+.Active {
+    background-color: #54920e;
 }
 
 .AwaitingCustomerResponse {
