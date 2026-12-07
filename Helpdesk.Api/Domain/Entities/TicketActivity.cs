@@ -1,4 +1,5 @@
-﻿using Helpdesk.Api.Domain.Enums;
+﻿using Helpdesk.Api.Domain.Common;
+using Helpdesk.Api.Domain.Enums;
 using Helpdesk.Api.Domain.Exceptions;
 
 namespace Helpdesk.Api.Domain.Entities
@@ -51,28 +52,12 @@ namespace Helpdesk.Api.Domain.Entities
         public DateTime CreatedAt { get; private set; }
 
         /// <summary>
-        /// Creates a new activity associated with a specified support ticket.
+        /// Private parameterless constructor for EF Core
         /// </summary>
-        /// <param name="ticketId">The unique identifier of the associated ticket.</param>
-        /// <param name="activityType">The type of activity being recorded.</param>
-        /// <param name="actorUserId">The unique identifier of the user performing the activity.</param>
-        /// <param name="actorUserId">The unique identifier of the user being targeted by the activity.</param>
-        /// <param name="details">Optional details describing the activity.</param>
-        /// <param name="isPublic">Indicates whether the activity is visible to the ticket customer. Defaults to true.</param>
-        /// <exception cref="DomainException">
-        /// Thrown when the ticket or actor identifier is invalid, or when the activity details exceed 1000 characters.
-        /// </exception>
-        public TicketActivity(Guid ticketId, TicketActivityType activityType, Guid? actorUserId, Guid? targetUserId = null, string? details = null, bool isPublic = true)
+        private TicketActivity() { }
+
+        private TicketActivity(Guid ticketId, TicketActivityType activityType, Guid? actorUserId, Guid? targetUserId = null, string? details = null, bool isPublic = true)
         {
-            if (details != null && details.Length > 1000)
-                throw new DomainException("A ticket activity's details cannot exceed 1000 characters.");
-
-            if (ticketId == Guid.Empty)
-                throw new DomainException("A ticket must be specified.");
-
-            if (actorUserId == Guid.Empty)
-                throw new DomainException("A valid activity actor must be specified.");
-
             Id = Guid.NewGuid();
             ActivityType = activityType;
             IsPublic = isPublic;
@@ -81,6 +66,32 @@ namespace Helpdesk.Api.Domain.Entities
             ActorUserId = actorUserId;
             TargetUserId = targetUserId;
             CreatedAt = DateTime.UtcNow;
+        }
+
+        /// <summary>
+        /// Creates a new activity associated with a specified support ticket.
+        /// </summary>
+        /// <param name="ticketId">The unique identifier of the associated ticket.</param>
+        /// <param name="activityType">The type of activity being recorded.</param>
+        /// <param name="actorUserId">The unique identifier of the user performing the activity.</param>
+        /// <param name="targetUserId">The unique identifier of the user being targeted by the activity.</param>
+        /// <param name="details">Optional details describing the activity.</param>
+        /// <param name="isPublic">Indicates whether the activity is visible to the ticket customer. Defaults to true.</param>
+        /// <exception cref="DomainException">
+        /// Thrown when the ticket or actor identifier is invalid, or when the activity details exceed 1000 characters.
+        /// </exception>
+        internal static Result<TicketActivity> Create(Guid ticketId, TicketActivityType activityType, Guid? actorUserId, Guid? targetUserId = null, string? details = null, bool isPublic = true)
+        {
+            if (ticketId == Guid.Empty)
+                throw new ArgumentException("A ticket must be specified.", nameof(ticketId));
+
+            if (actorUserId == Guid.Empty)
+                throw new ArgumentException("A valid activity actor must be specified.", nameof(actorUserId));
+
+            if (details != null && details.Length > 1000)
+                return Error.Validation("TicketActivity.DetailsTooLong", "A ticket activity's details cannot exceed 1000 characters.");
+
+            return new TicketActivity(ticketId, activityType, actorUserId, targetUserId, details, isPublic);
         }
     }
 }

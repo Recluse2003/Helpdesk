@@ -1,6 +1,7 @@
 ﻿using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Enums;
 using Helpdesk.Api.Domain.Exceptions;
+using Org.BouncyCastle.Cms;
 
 namespace Helpdesk.Api.Domain.Entities
 {
@@ -123,8 +124,19 @@ namespace Helpdesk.Api.Domain.Entities
 
             Ticket ticket = new (title, description, createdById, priority);
 
-            var activity = new TicketActivity(ticket.Id, TicketActivityType.Created, createdById);
-            ticket.AddActivity(activity);
+            var activityResult = TicketActivity.Create(ticket.Id, TicketActivityType.Created, createdById);
+
+            if (!activityResult.IsSuccess)
+                return activityResult.Error!;
+
+            ticket.AddActivity(activityResult.Value);
+
+            var messageResult = TicketMessage.Create(ticket.Id, ticket.Description, createdById);
+
+            if (!messageResult.IsSuccess)
+                return messageResult.Error!;
+
+            ticket.AddMessage(messageResult.Value);
 
             return ticket;
         }
@@ -143,80 +155,79 @@ namespace Helpdesk.Api.Domain.Entities
         /// Claims the ticket for the specified support agent. 
         /// </summary>
         /// <param name="agentId">The unique identifier of the support agent claiming the ticket.</param>
-        /// <param name="agentDisplayName">The display name of the support agent claiming the ticket.</param>
         /// <exception cref="DomainException">
         /// Thrown when the agent details are invalid or the ticket is already assigned.
         /// </exception>
         /// <remarks>
         /// Used by a support agent to assign this ticket to themself. 
         /// </remarks>
-        public void Claim(Guid agentId, string agentDisplayName)
+        public Result Claim(Guid agentId)
         {
             if (agentId == Guid.Empty)
-                throw new DomainException("A valid user ID must be specified to assign the ticket.");
-
-            if (string.IsNullOrWhiteSpace(agentDisplayName))
-                throw new DomainException("A valid display name must be specified.");
+                throw new ArgumentException("A valid user ID must be specified to assign the ticket.", nameof(agentId));
 
             if (AssignedToId != null)
-                throw new DomainException("This ticket has already been assigned.");
+                return Error.Conflict("Ticket.AlreadyAssigned", "This ticket has already been assigned.");
 
             AssignedToId = agentId;
             UpdatedAt = DateTime.UtcNow;
             Status = TicketStatus.Active;
 
-            AddActivity(new TicketActivity(
-                Id,
-                TicketActivityType.Assigned,
-                agentId)
-            );
+            var activityResult = TicketActivity.Create(Id, TicketActivityType.Created, agentId);
+
+            if (!activityResult.IsSuccess)
+                return activityResult.Error!;
+
+            AddActivity(activityResult.Value);
+
+            return Result.Success();
         }
 
         /// <summary>
         /// Assigns the ticket to a support agent or reassigns it from its current agent. 
         /// </summary>
         /// <param name="assignerId">The unique identifier of the user performing the assignment.</param>
-        /// <param name="assignerDisplayName">The display name of the user performing the assignment.</param>
         /// <param name="assigneeId">The unique identifier of the support agent being assigned the ticket.</param>
-        /// <param name="assigneeDisplayName">The display name of the support agent being assigned the ticket.</param>
-        /// <param name="oldAssigneeDisplayName">The display name of the previously assigned agent, if applicable.</param>
         /// <exception cref="DomainException">
         /// Thrown when the supplied user identifiers or display names are invalid.
         /// </exception>
         /// <remarks>
-        /// Used by an administrator to assign the ticket to a support agent. 
+        /// Used by an administrator to assign/reassign the ticket to a support agent. 
         /// </remarks>
-        public void AssignTo(
-            Guid assignerId, 
-            string assignerDisplayName,
-            Guid assigneeId, 
-            string assigneeDisplayName, 
-            string? oldAssigneeDisplayName)
+        public Result AssignTo(Guid assignerId, Guid assigneeId)
         {
-            if (AssignedToId == assigneeId)
-                return;
-
             if (assignerId == Guid.Empty)
-                throw new DomainException("A valid user ID must be specified to assign the ticket.");
-
-            if (string.IsNullOrWhiteSpace(assignerDisplayName))
-                throw new DomainException("A valid assigner display name must be specified.");
+                throw new ArgumentException("A valid user ID must be specified to assign the ticket.", nameof(assignerId));
 
             if (assigneeId == Guid.Empty)
-                throw new DomainException("A valid user ID must be specified to assign the ticket to.");
+                throw new ArgumentException("A valid user ID must be specified to assign the ticket to.", nameof(assigneeId));
 
-            if (string.IsNullOrWhiteSpace(assigneeDisplayName))
-                throw new DomainException("A valid assignee display name must be specified.");
+            if (AssignedToId == assigneeId)
+                return Error.Validation("Ticket.SameAgentReassignment", "Cannot reassign the ticket back to the current assigned agent.");
+
+            if (Status == TicketStatus.Closed)
+                return Error.Validation("Ticket.Closed", "A closed ticket cannot be assigned.");
+
+            bool isReassigned = AssignedToId.HasValue;
 
             AssignedToId = assigneeId;
-            UpdatedAt = DateTime.UtcNow;
             Status = TicketStatus.Active;
+            UpdatedAt = DateTime.UtcNow;
 
-            AddActivity(new TicketActivity(
-                    Id,
-                    TicketActivityType.Assigned,
-                    assignerId,
-                    assigneeId));
+            var activityResult = TicketActivity.Create(
+                Id,
+                isReassigned
+                    ? TicketActivityType.Reassigned
+                    : TicketActivityType.Assigned,
+                assignerId,
+                assigneeId);
+
+            if (!activityResult.IsSuccess)
+                return activityResult.Error!;
+
+            AddActivity(activityResult.Value);
+
+            return Result.Success();
         }
 
         /// <summary>
@@ -234,21 +245,34 @@ namespace Helpdesk.Api.Domain.Entities
         /// </summary>
         /// <param name="newPriority">The new priority level.</param>
         /// <param name="userId">The unique identifier of the user making the change.</param>
-        public void ChangePriority(TicketPriority newPriority, Guid userId)
+        public Result ChangePriority(TicketPriority newPriority, Guid userId)
         {
+            if (userId == Guid.Empty)
+                throw new ArgumentException("A valid user ID must be specified to change ticket priority.", nameof(userId));
+
             if (Priority == newPriority)
-                return;
+                return Error.Validation("Ticket.SamePriority", "The ticket already has the requested priority.");
+
+            if (Status == TicketStatus.Closed)
+                return Error.Conflict("Ticket.Closed", "Cannot change the priority of a closed ticket.");
 
             var previousPriority = Priority;
 
             Priority = newPriority;
             UpdatedAt = DateTime.UtcNow;
 
-            AddActivity(new TicketActivity(
+            var activityResult = TicketActivity.Create(
                 Id,
                 TicketActivityType.PriorityChanged,
                 userId,
-                details: $"{previousPriority} to {newPriority}."));
+                details: $"{previousPriority} to {newPriority}.");
+
+            if (!activityResult.IsSuccess)
+                return activityResult.Error!;
+
+            AddActivity(activityResult.Value);
+
+            return Result.Success();
         }
 
         /// <summary>
@@ -256,10 +280,10 @@ namespace Helpdesk.Api.Domain.Entities
         /// </summary>
         /// <param name="newStatus">The new status.</param>
         /// <param name="userId">The unique identifier of the user making the change.</param>
-        public void ChangeStatus(TicketStatus newStatus, Guid userId)
+        public Result ChangeStatus(TicketStatus newStatus, Guid userId)
         {
             if (Status == newStatus)
-                return;
+                return Error.Validation("Ticket.SameStatus", "The ticket already has the requested status.");
 
             var previousStatus = Status;
 
@@ -287,33 +311,27 @@ namespace Helpdesk.Api.Domain.Entities
             };
 
             if (!isValidTransition)
-                throw new DomainException($"Cannot change ticket status from '{previousStatus}' to '{newStatus}'.");
+                return Error.Validation(
+                    "Ticket.InvalidStatusTransition", 
+                    $"Cannot change ticket status from '{previousStatus}' to '{newStatus}'.");
 
             Status = newStatus;
             UpdatedAt = DateTime.UtcNow;
 
             bool isReopen = previousStatus == TicketStatus.Closed && newStatus == TicketStatus.Active;
 
-            AddActivity(new TicketActivity(
+            var activityResult = TicketActivity.Create(
                 Id,
                 isReopen ? TicketActivityType.Reopened : TicketActivityType.StatusChanged,
                 userId,
-                details: isReopen ? null : $"{previousStatus} to {newStatus}"));
-        }
+                details: isReopen ? null : $"{previousStatus} to {newStatus}");
 
-        /// <summary>
-        /// Moves an open ticket into the Active state.
-        /// </summary>
-        /// <exception cref="DomainException">
-        /// Thrown when the ticket is not currently open.
-        /// </exception>
-        public void StartTicket()
-        {
-            if (Status != TicketStatus.Open)
-                throw new DomainException("Only open tickets can be moved into active.");
+            if (!activityResult.IsSuccess)
+                return activityResult.Error!;
 
-            Status = TicketStatus.Active;
-            UpdatedAt = DateTime.UtcNow;
+            AddActivity(activityResult.Value);
+
+            return Result.Success();
         }
 
         /// <summary>
@@ -383,51 +401,6 @@ namespace Helpdesk.Api.Domain.Entities
         }
 
         /// <summary>
-        /// Marks the ticket as resolved.
-        /// </summary>
-        /// <exception cref="DomainException">
-        /// Thrown when the ticket is not active or waiting.
-        /// </exception>
-        public void Resolve()
-        {
-            if (Status is not TicketStatus.Active and not TicketStatus.AwaitingCustomerResponse)
-                throw new DomainException("Only active or waiting tickets can be resolved.");
-
-            Status = TicketStatus.Resolved;
-            UpdatedAt = DateTime.UtcNow;
-        }
-
-        /// <summary>
-        /// Closes a resolved ticket.
-        /// </summary>
-        /// <exception cref="DomainException">
-        /// Thrown when the ticket has not been resolved.
-        /// </exception>
-        public void Close()
-        {
-            if (Status != TicketStatus.Resolved)
-                throw new DomainException("Only resolved tickets can be closed.");
-
-            Status = TicketStatus.Closed;
-            UpdatedAt = DateTime.UtcNow;
-        }
-
-        /// <summary>
-        /// Reopens a resolved or closed ticket, returning it to the Open status.
-        /// </summary>
-        /// <exception cref="DomainException">
-        /// Thrown when the ticket is neither resolved nor closed.
-        /// </exception>
-        public void Reopen()
-        {
-            if (Status is not TicketStatus.Resolved and not TicketStatus.Closed)
-                throw new DomainException("Only resolved or closed tickets can be reopened.");
-
-            Status = TicketStatus.Open;
-            UpdatedAt = DateTime.UtcNow;
-        }
-
-        /// <summary>
         /// Creates a new escalation request for the ticket.
         /// </summary>
         /// <remarks>
@@ -472,11 +445,16 @@ namespace Helpdesk.Api.Domain.Entities
             _escalationRequests.Add(createResult.Value);
             UpdatedAt = DateTime.UtcNow;
 
-            AddActivity(new TicketActivity(
+            var activityResult = TicketActivity.Create(
                 Id,
                 TicketActivityType.EscalationRequested,
                 requestedByUserId,
-                isPublic: false));
+                isPublic: false);
+
+            if (!activityResult.IsSuccess)
+                return activityResult.Error!;
+
+            AddActivity(activityResult.Value);
 
             return createResult.Value;
         }
@@ -550,17 +528,27 @@ namespace Helpdesk.Api.Domain.Entities
             AssignedToId = newSupportAgentId;
             UpdatedAt = DateTime.UtcNow;
 
-            AddActivity(new TicketActivity(
+            var escalationActivityResult = TicketActivity.Create(
                 Id,
                 TicketActivityType.EscalationAccepted,
                 administratorId,
-                isPublic: false));
+                isPublic: false);
 
-            AddActivity(new TicketActivity(
+            if (!escalationActivityResult.IsSuccess)
+                return escalationActivityResult.Error!;
+
+            AddActivity(escalationActivityResult.Value);
+
+            var reassignActivityResult = TicketActivity.Create(
                 Id,
                 TicketActivityType.Reassigned,
                 administratorId,
-                newSupportAgentId));
+                newSupportAgentId);
+
+            if (!reassignActivityResult.IsSuccess)
+                return reassignActivityResult.Error!;
+
+            AddActivity(reassignActivityResult.Value);
 
             return Result.Success();
         }
@@ -616,11 +604,16 @@ namespace Helpdesk.Api.Domain.Entities
 
             UpdatedAt = DateTime.UtcNow;
 
-            AddActivity(new TicketActivity(
+            var activityResult = TicketActivity.Create(
                 Id,
                 TicketActivityType.EscalationRejected,
                 administratorId,
-                isPublic: false));
+                isPublic: false);
+
+            if (!activityResult.IsSuccess)
+                return activityResult.Error!;
+
+            AddActivity(activityResult.Value);
 
             return Result.Success();
         }

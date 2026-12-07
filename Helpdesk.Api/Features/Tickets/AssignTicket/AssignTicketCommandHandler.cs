@@ -42,9 +42,7 @@ namespace Helpdesk.Api.Features.Tickets.AssignTicket
             if (user == null)
                 return Error.NotFound("User.NotFound", "User not found.");
 
-            bool isAdministrator = await _userManager.IsInRoleAsync(user, RoleNames.Administrator);
-
-            if (!isAdministrator)
+            if (!await _userManager.IsInRoleAsync(user, RoleNames.Administrator))
                 return Error.Forbidden("Ticket.AssignTicketForbidden", "You are not authorised to assign a ticket to another.");
 
             // Retrieves the user being assigned, that they exists, and that they are a support agent.
@@ -53,9 +51,7 @@ namespace Helpdesk.Api.Features.Tickets.AssignTicket
             if (assignee == null)
                 return Error.NotFound("Ticket.AssigneeNotFound", "Assignee not found.");
 
-            bool assigneeIsSupportAgent = await _userManager.IsInRoleAsync(assignee, RoleNames.SupportAgent);
-
-            if (!assigneeIsSupportAgent)
+            if (!await _userManager.IsInRoleAsync(assignee, RoleNames.SupportAgent))
                 return Error.Validation("Ticket.InvalidAssignee", "The selected assignee must be a support agent.");
 
             // Retrieves the ticket being assigned, and that they exist.
@@ -64,23 +60,12 @@ namespace Helpdesk.Api.Features.Tickets.AssignTicket
             if (ticket == null)
                 return Error.NotFound("Ticket.NotFound", "Ticket not found.");
 
-            // If applicable, retrieves the previously assigned agent, and their display name. 
-            string? oldAssigneeDisplayName = null;
-
-            if (ticket.AssignedToId.HasValue)
-            {
-                ApplicationUser? oldAssignee = await _userManager.FindByIdAsync(ticket.AssignedToId.Value.ToString());
-
-                oldAssigneeDisplayName = oldAssignee?.DisplayName ?? "Unknown user";
-            }
-
             // Assigns the ticket, before persisting the changes. 
             ticket.AssignTo(
                 command.UserId, 
                 user.DisplayName, 
                 command.AssigneeId, 
-                assignee.DisplayName, 
-                oldAssigneeDisplayName);
+                assignee.DisplayName);
 
             await _context.SaveChangesAsync(cancellationToken);
 
