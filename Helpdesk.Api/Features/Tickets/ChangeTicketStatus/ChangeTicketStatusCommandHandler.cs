@@ -50,9 +50,6 @@ namespace Helpdesk.Api.Features.Tickets.ChangeTicketStatus
             if (ticket == null)
                 return Error.NotFound("Ticket.NotFound", "Ticket not found.");
 
-            if (ticket.Status == command.NewStatus)
-                return Error.Conflict("Ticket.StatusUnchanged", $"Ticket is already in status '{command.NewStatus}'.");
-
             // Determines if the user is ticket's author, assigned agent, or an admin, and forbids requests from 
             // users that do not meet these requirements. 
             bool isAuthor = ticket.CreatedById == command.UserId;
@@ -69,10 +66,13 @@ namespace Helpdesk.Api.Features.Tickets.ChangeTicketStatus
             {
                 return Error.Validation(
                     "Ticket.InvalidStatusTransition",
-                    $"You cannot change the ticket status from '{ticket.Status}' to '{command.NewStatus}'.");
+                    $"Cannot change the ticket status from '{ticket.Status}' to '{command.NewStatus}'.");
             }
 
-            ticket.ChangeStatus(command.NewStatus, command.UserId);
+            var changeStatusResult = ticket.ChangeStatus(command.NewStatus, command.UserId);
+
+            if (!changeStatusResult.IsSuccess)
+                return changeStatusResult.Error!;
 
             await _context.SaveChangesAsync(cancellationToken);
 

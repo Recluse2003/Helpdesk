@@ -60,9 +60,6 @@ namespace Helpdesk.Api.Features.Tickets.ChangeTicketPriority
             if (!isAdministrator && ticket.AssignedToId != command.UserId)
                 return Error.Forbidden("Ticket.PriorityChangeForbidden", "You can only change the priority of tickets assigned to you.");
 
-            if (ticket.Status == TicketStatus.Closed)
-                return Error.Conflict("Ticket.AlreadyClosed", "You can only change the priority of tickets that are not closed.");
-
             ticket.ChangePriority(command.NewPriority, command.UserId);
 
             await _context.SaveChangesAsync(cancellationToken);

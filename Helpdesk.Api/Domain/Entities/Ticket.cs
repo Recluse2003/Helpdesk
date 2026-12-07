@@ -387,7 +387,7 @@ namespace Helpdesk.Api.Domain.Entities
                 return Error.Forbidden("Ticket.InternalNoteForbidden", "Only the assigned support agent or an administrator can add an internal note.");
 
             if (Status == TicketStatus.Closed)
-                return Error.Conflict("Ticket.Closed", "Cannot add a message to a closed ticket.");
+                return Error.Conflict("Ticket.Closed", "Cannot add an internal note to a closed ticket.");
 
             var messageResult = TicketMessage.Create(Id, content, authorId, isPublic: false);
 

@@ -40,7 +40,7 @@ namespace Helpdesk.Api.Features.Tickets.ClaimTicket
         /// </returns>
         public async Task<Result> Handle(ClaimTicketCommand command, CancellationToken cancellationToken)
         {
-            // Retrieves the requester, and verifies they exist and are a support support agent. 
+            // Verifies the requester exists and are a support agent. 
             ApplicationUser? user = await _userManager.FindByIdAsync(command.UserId.ToString());
 
             if (user == null)
@@ -51,17 +51,17 @@ namespace Helpdesk.Api.Features.Tickets.ClaimTicket
             if (!isSupportAgent)
                 return Error.Forbidden("Ticket.TicketClaimForbidden", "You must be a support agent to claim tickets.");
 
-            // Retrieves the ticket being claimed, verifies it exists and isn't already claimed. 
+            // Verifies the ticket exists.
             Ticket? ticket = await _context.Tickets.FindAsync(command.TicketId, cancellationToken);
 
             if (ticket == null)
                 return Error.NotFound("Ticket.NotFound", "Ticket not found.");
 
-            if (ticket.AssignedToId != null)
-                return Error.Conflict("Ticket.AlreadyAssigned", "This ticket has already been assigned to a support agent.");
-
             // Claims the ticket, and persists the changes. 
-            ticket.Claim(command.UserId, user.DisplayName);
+            var claimResult = ticket.Claim(command.UserId);
+
+            if (!claimResult.IsSuccess)
+                return claimResult.Error!;
 
             await _context.SaveChangesAsync(cancellationToken);
 

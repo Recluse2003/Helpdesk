@@ -61,11 +61,12 @@ namespace Helpdesk.Api.Features.Tickets.AssignTicket
                 return Error.NotFound("Ticket.NotFound", "Ticket not found.");
 
             // Assigns the ticket, before persisting the changes. 
-            ticket.AssignTo(
+            var assignResult = ticket.AssignTo(
                 command.UserId, 
-                user.DisplayName, 
-                command.AssigneeId, 
-                assignee.DisplayName);
+                command.AssigneeId);
+
+            if (!assignResult.IsSuccess)
+                return assignResult.Error!;
 
             await _context.SaveChangesAsync(cancellationToken);
 
