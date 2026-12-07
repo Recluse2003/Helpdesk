@@ -1,7 +1,6 @@
 ﻿using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Enums;
 using Helpdesk.Api.Domain.Exceptions;
-using Microsoft.AspNetCore.Mvc;
 
 namespace Helpdesk.Api.Domain.Entities
 {
@@ -317,18 +316,26 @@ namespace Helpdesk.Api.Domain.Entities
         /// Thrown when the author identifier is invalid or the author is neither the ticket creator nor its currently
         /// assigned support agent.
         /// </exception>
-        public void AddPublicMessage(string content, Guid authorId)
+        public Result AddPublicMessage(string content, Guid authorId)
         {
             if (authorId == Guid.Empty)
-                throw new DomainException("A valid user ID must be specified to add a public message");
+                throw new ArgumentException("A valid user ID must be specified to add a public message", nameof(authorId));
 
             if (authorId != CreatedById && authorId != AssignedToId)
-                throw new DomainException("A public message can not be added, unless the user is the author of the ticket, or the assigned support agent.");
+                return Error.Forbidden("Ticket.PublicMessageForbidden", "A public message can not be added, unless the user is the author of the ticket, or the assigned support agent.");
 
-            var message = new TicketMessage(Id, content, authorId);
-            AddMessage(message);
+            if (Status == TicketStatus.Closed)
+                return Error.Conflict("Ticket.Closed", "Cannot add a message to a closed ticket.");
 
+            var messageResult = TicketMessage.Create(Id, content, authorId);
+
+            if (!messageResult.IsSuccess)
+                return messageResult.Error!;
+
+            AddMessage(messageResult.Value);
             UpdatedAt = DateTime.UtcNow;
+
+            return Result.Success();
         }
 
         /// <summary>
@@ -344,18 +351,26 @@ namespace Helpdesk.Api.Domain.Entities
         /// <remarks>
         /// Used by support agents and administrators to add internal notes to ticket, not visible to the customer. 
         /// </remarks>
-        public void AddInternalNote(string content, Guid authorId, bool isAdministrator = false)
+        public Result AddInternalNote(string content, Guid authorId, bool isAdministrator = false)
         {
             if (authorId == Guid.Empty)
-                throw new DomainException("A valid user ID must be specified to add a public message");
+                throw new ArgumentException("A valid user ID must be specified to add an internal message", nameof(authorId));
 
             if (!isAdministrator && authorId != AssignedToId)
-                throw new DomainException("Only the assigned support agent or an administrator can add an internal note.");
+                return Error.Forbidden("Ticket.InternalNoteForbidden", "Only the assigned support agent or an administrator can add an internal note.");
 
-            var message = new TicketMessage(Id, content, authorId, isPublic: false);
-            AddMessage(message);
+            if (Status == TicketStatus.Closed)
+                return Error.Conflict("Ticket.Closed", "Cannot add a message to a closed ticket.");
 
+            var messageResult = TicketMessage.Create(Id, content, authorId, isPublic: false);
+
+            if (!messageResult.IsSuccess)
+                return messageResult.Error!;
+
+            AddMessage(messageResult.Value);
             UpdatedAt = DateTime.UtcNow;
+
+            return Result.Success();
         }
 
         /// <summary>

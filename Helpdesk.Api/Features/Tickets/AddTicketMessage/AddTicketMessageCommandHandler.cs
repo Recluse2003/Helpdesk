@@ -40,18 +40,20 @@ namespace Helpdesk.Api.Features.Tickets.AddTicketMessage
             // Retrieves the ticket the message is being added to, and verifies it exists. 
             Ticket? ticket = await _context.Tickets.FirstOrDefaultAsync(t => t.Id == command.TicketId, cancellationToken);
 
-            if (ticket == null)
+            if (ticket is null)
                 return Error.NotFound("Ticket.NotFound", "Specified ticket not found.");
+
+            Result messageResult;
 
             if (command.IsPublic)
             {
-                ticket.AddPublicMessage(command.Content, command.UserId);
+                messageResult = ticket.AddPublicMessage(command.Content, command.UserId);
             }
             else
             {
                 ApplicationUser? user = await _userManager.FindByIdAsync(command.UserId.ToString());
 
-                if (user == null)
+                if (user is null)
                     return Error.NotFound("User.NotFound", "User not found.");
 
                 bool isSupportAgent = await _userManager.IsInRoleAsync(user, RoleNames.SupportAgent);
@@ -61,11 +63,14 @@ namespace Helpdesk.Api.Features.Tickets.AddTicketMessage
                 if (!isSupportAgent && !isAdministrator)
                     return Error.Forbidden("Ticket.InternalNoteForbidden", "Only support agents and administrators can add internal notes.");
 
-                ticket.AddInternalNote(
+                messageResult = ticket.AddInternalNote(
                     command.Content,
                     command.UserId,
                     isAdministrator);
             }
+
+            if (!messageResult.IsSuccess)
+                return messageResult.Error!;
 
             await _context.SaveChangesAsync(cancellationToken);
 
