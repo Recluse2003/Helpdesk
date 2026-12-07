@@ -59,7 +59,7 @@ namespace Helpdesk.Api.Features.Tickets.AssignTicket
                 return Error.Validation("Ticket.InvalidAssignee", "The selected assignee must be a support agent.");
 
             // Retrieves the ticket being assigned, and that they exist.
-            Ticket? ticket = await _context.Tickets.FindAsync(command.TicketId, cancellationToken);
+            Ticket? ticket = await _context.Tickets.FindAsync([command.TicketId], cancellationToken);
 
             if (ticket == null)
                 return Error.NotFound("Ticket.NotFound", "Ticket not found.");

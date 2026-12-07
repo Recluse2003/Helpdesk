@@ -29,17 +29,20 @@ namespace Helpdesk.Api.Features.Tickets.CreateTicket
         /// </returns>
         public async Task<Result<Guid>> Handle(CreateTicketCommand command, CancellationToken cancellationToken)
         {
-            Ticket ticket = new (
+            var ticketResult = Ticket.Create(
                 command.Title,
                 command.Description,
                 command.UserId,
                 command.Priority);
 
-            await _context.Tickets.AddAsync(ticket, cancellationToken);
+            if (!ticketResult.IsSuccess)
+                return ticketResult.Error!;
+
+            _context.Tickets.Add(ticketResult.Value);
 
             await _context.SaveChangesAsync(cancellationToken);
 
-            return ticket.Id;
+            return ticketResult.Value.Id;
         }
     }
 }

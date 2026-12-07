@@ -79,6 +79,20 @@ namespace Helpdesk.Api.Domain.Entities
         /// </summary>
         public IReadOnlyCollection<EscalationRequest> EscalationRequests => _escalationRequests.AsReadOnly();
 
+        private Ticket() { }
+
+        private Ticket(string title, string description, Guid createdById, TicketPriority priority = TicketPriority.Medium) 
+        {
+            Id = Guid.NewGuid();
+            Title = title.Trim();
+            Description = description.Trim();
+            CreatedById = createdById;
+            Priority = priority;
+            Status = TicketStatus.Open;
+            CreatedAt = DateTime.UtcNow;
+            UpdatedAt = CreatedAt;
+        }
+
         /// <summary>
         /// Creates a new support ticket.
         /// </summary>
@@ -90,34 +104,29 @@ namespace Helpdesk.Api.Domain.Entities
         /// Thrown when the title or description is invalid, the creator identifier is empty, or the supplied values exceed
         /// their permitted lengths. 
         /// </exception>
-        public Ticket(string title, string description, Guid createdById, TicketPriority priority = TicketPriority.Medium)
+        public static Result<Ticket> Create(string title, string description, Guid createdById, TicketPriority priority = TicketPriority.Medium)
         {
+            if (createdById == Guid.Empty)
+                throw new ArgumentException("A ticket must specify a creator.", nameof(createdById));
+
             if (string.IsNullOrWhiteSpace(title))
-                throw new DomainException("Ticket title is required.");
+                return Error.Validation("Ticket.TitleRequired", "Ticket title is required.");
 
             if (title.Length > 200)
-                throw new DomainException("Ticket title cannot exceed 200 characters.");
+                return Error.Validation("Ticket.TitleTooLong", "Ticket title cannot exceed 200 characters.");
 
             if (string.IsNullOrWhiteSpace(description))
-                throw new DomainException("Ticket description is required.");
+                return Error.Validation("Ticket.DescriptionRequired", "Ticket description is required.");
 
             if (description.Length > 5000)
-                throw new DomainException("Ticket description cannot exceed 5000 characters.");
+                return Error.Validation("Ticket.DescriptionTooLong", "Ticket description cannot exceed 5000 characters.");
 
-            if (createdById == Guid.Empty)
-                throw new DomainException("A ticket must specify a creator.");
+            Ticket ticket = new (title, description, createdById, priority);
 
-            Id = Guid.NewGuid();
-            Title = title.Trim();
-            Description = description.Trim();
-            CreatedById = createdById;
-            Priority = priority;
-            Status = TicketStatus.Open;
-            CreatedAt = DateTime.UtcNow;
-            UpdatedAt = CreatedAt;
+            var activity = new TicketActivity(ticket.Id, TicketActivityType.Created, createdById);
+            ticket.AddActivity(activity);
 
-            var activity = new TicketActivity(Id, TicketActivityType.Created, createdById);
-            AddActivity(activity);
+            return ticket;
         }
 
         public void AddMessage(TicketMessage message)
