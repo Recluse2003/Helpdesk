@@ -22,18 +22,12 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
 
             ticket.Claim(agentId, "Original Support Agent");
 
-            var request = new EscalationRequest(
+            var result = ticket.RequestEscalation(
                 "Escalation reason",
-                ticket.Id,
                 agentId,
                 Guid.NewGuid());
 
-            ticket.RequestEscalation(
-                request,
-                "Original Support Agent",
-                "Senior Support Agent");
-
-            return (ticket, agentId, request);
+            return (ticket, agentId, result.Value);
         }
 
         [Fact]
@@ -49,7 +43,6 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             ticket.RejectEscalation(
                 request,
                 administratorId,
-                "Administrator",
                 "Escalation response reason.");
 
             // Assert
@@ -73,7 +66,6 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var act = () => ticket.RejectEscalation(
                 null!,
                 Guid.NewGuid(),
-                "Administrator",
                 "Escalation response reason.");
 
             // Assert
@@ -95,7 +87,6 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var act = () => otherTicket.RejectEscalation(
                 request,
                 Guid.NewGuid(),
-                "Administrator",
                 "Escalation response reason.");
 
             // Assert
@@ -117,7 +108,6 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var act = () => ticket.RejectEscalation(
                 request,
                 Guid.NewGuid(),
-                "Administrator",
                 "Rejected.");
 
             // Assert
@@ -138,7 +128,6 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var act = () => ticket.RejectEscalation(
                 request,
                 Guid.NewGuid(),
-                "Administrator",
                 "Escalation response reason.");
 
             // Assert
@@ -166,7 +155,6 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var act = () => ticket.RejectEscalation(
                 request,
                 Guid.NewGuid(),
-                "Administrator",
                 "Escalation response reason.");
 
             // Assert
@@ -185,25 +173,6 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var act = () => ticket.RejectEscalation(
                 request,
                 Guid.Empty,
-                "Administrator",
-                "Escalation response reason.");
-
-            // Assert
-            act.Should().Throw<DomainException>();
-            request.Status.Should().Be(EscalationRequestStatus.Waiting);
-        }
-
-        [Fact]
-        public void RejectEscalation_WhenAdministratorDisplayNameIsEmpty_ThrowsDomainException()
-        {
-            // Arrange
-            var (ticket, _, request) = CreateTicketWithEscalationRequest();
-
-            // Act
-            var act = () => ticket.RejectEscalation(
-                request,
-                Guid.NewGuid(),
-                " ",
                 "Escalation response reason.");
 
             // Assert

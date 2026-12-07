@@ -26,8 +26,12 @@ namespace Helpdesk.Api.Features.Escalations.RejectEscalation
         /// <summary>
         /// Processes an escalation rejection request.
         /// </summary>
-        /// <param name="command">Contains the escalation request ID, administrator ID, and optional response reason.</param>
-        /// <param name="cancellationToken">A token used to cancel the asynchronous operation.</param>
+        /// <param name="command">
+        /// Contains the escalation request ID, administrator ID, and optional response reason.
+        /// </param>
+        /// <param name="cancellationToken">
+        /// A token used to cancel the asynchronous operation.
+        /// </param>
         /// <returns>
         /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> stating
         /// why it failed.
@@ -46,7 +50,7 @@ namespace Helpdesk.Api.Features.Escalations.RejectEscalation
             // Verifies the requester exists, and that they are an administrator.
             ApplicationUser? user = await _userManager.FindByIdAsync(command.UserId.ToString());
 
-            if (user == null)
+            if (user is null)
                 return Error.NotFound("User.NotFound", "User not found.");
 
             bool isAdministrator = await _userManager.IsInRoleAsync(user, RoleNames.Administrator);
@@ -56,13 +60,10 @@ namespace Helpdesk.Api.Features.Escalations.RejectEscalation
 
             // Retrieves the escalation request and verifies that it exists, and is in a waiting state. 
             EscalationRequest? escalationRequest = await _context.EscalationRequests
-                .FindAsync(command.EscalationRequestId, cancellationToken);
+                .FindAsync([command.EscalationRequestId], cancellationToken);
 
-            if (escalationRequest == null)
+            if (escalationRequest is null)
                 return Error.NotFound("Escalation.NotFound", "Escalation request not found.");
-
-            if (escalationRequest.Status != EscalationRequestStatus.Waiting)
-                return Error.Conflict("Escalation.AlreadyResponded", "Escalation request has already been responded to.");
 
             // Retrieves the ticket associated with the escalation request, and verifies that it exists. 
             Ticket? ticket = await _context.Tickets
@@ -72,11 +73,13 @@ namespace Helpdesk.Api.Features.Escalations.RejectEscalation
                 return Error.NotFound("Ticket.NotFound", "Ticket not found.");
 
             // Handles the rejection of the escalation through the assoicated ticket, before persisting the changes.
-            ticket.RejectEscalation(
+            Result result = ticket.RejectEscalation(
                 escalationRequest,
                 command.UserId,
-                user.DisplayName,
                 command.ResponseReason);
+
+            if (!result.IsSuccess)
+                return result.Error!;
 
             await _context.SaveChangesAsync(cancellationToken);
 

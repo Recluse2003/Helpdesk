@@ -95,20 +95,15 @@ namespace Helpdesk.Tests.Integration.Features.Escalations
 
             var ticket = await context.Tickets.FirstAsync(x => x.Id == ticketId);
 
-            var requestedByUser = await context.Users.FirstAsync(x => x.Id == requestedByUserId);
+            ticket!.RequestEscalation(
+                "Escalation Reason.",
+                requestedByUserId,
+                proposedRecipientUserId == null ? null : proposedRecipientUserId);
 
-            var proposedRecipientUser = await context.Users.FirstOrDefaultAsync(x => x.Id == proposedRecipientUserId);
-
-            var escalationRequest = new EscalationRequest(
-                "Escalation reason.",
-                ticket.Id,
-                requestedByUser.Id,
-                proposedRecipientUser == null ? null : proposedRecipientUser.Id);
-
-            context.EscalationRequests.Add(escalationRequest);
+            context.EscalationRequests.Add(ticket.EscalationRequests.First());
             await context.SaveChangesAsync();
 
-            return escalationRequest;
+            return ticket.EscalationRequests.First();
         }
 
         private void Authenticate(string token)
@@ -210,12 +205,9 @@ namespace Helpdesk.Tests.Integration.Features.Escalations
             {
                 var context = scope.ServiceProvider.GetRequiredService<HelpdeskDbContext>();
 
-                var storedRequest = await context.EscalationRequests
-                    .SingleAsync(x => x.Id == escalationRequest.Id);
+                var storedRequest = await context.EscalationRequests.SingleAsync(x => x.Id == escalationRequest.Id);
 
-                storedRequest.Reject(
-                    administrator.Id,
-                    "Rejected.");
+                ticket.RejectEscalation(storedRequest, administrator.Id, "Rejected.");
 
                 await context.SaveChangesAsync();
             }

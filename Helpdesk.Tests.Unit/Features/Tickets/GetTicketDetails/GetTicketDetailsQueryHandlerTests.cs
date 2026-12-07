@@ -197,14 +197,14 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketDetails
                 ticket.Id,
                 TicketActivityType.PriorityChanged,
                 agent.Id,
-                "Public activity",
+                details: "Public activity",
                 isPublic: true);
 
             var privateActivity = new TicketActivity(
                 ticket.Id,
                 TicketActivityType.PriorityChanged,
                 agent.Id,
-                "Private activity",
+                details: "Private activity",
                 isPublic: false);
 
             ticket.AddActivity(publicActivity);
@@ -256,14 +256,14 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketDetails
                 ticket.Id,
                 TicketActivityType.PriorityChanged,
                 agent.Id,
-                "Public activity",
+                details: "Public activity",
                 isPublic: true);
 
             var privateActivity = new TicketActivity(
                 ticket.Id,
                 TicketActivityType.PriorityChanged,
                 agent.Id,
-                "Private activity",
+                details: "Private activity",
                 isPublic: false);
 
             ticket.AddActivity(publicActivity);
@@ -326,7 +326,7 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketDetails
                 ticket.Id,
                 TicketActivityType.PriorityChanged,
                 null,
-                "System-generated activity");
+                details: "System-generated activity");
 
             ticket.AddActivity(systemActivity);
 
@@ -362,7 +362,7 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketDetails
                 ticket.Id,
                 TicketActivityType.PriorityChanged,
                 deletedUserId,
-                "Activity by deleted user");
+                details: "Activity by deleted user");
 
             ticket.AddActivity(activity);
 
@@ -398,7 +398,7 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketDetails
                 ticket.Id,
                 TicketActivityType.PriorityChanged,
                 customer.Id,
-                "Second activity"));
+                details: "Second activity"));
 
             ticket.AddPublicMessage("Third message", customer.Id);
 

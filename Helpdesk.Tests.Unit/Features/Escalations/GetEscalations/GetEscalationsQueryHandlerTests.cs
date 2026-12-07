@@ -61,34 +61,32 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.GetEscalations
 
         private async Task<EscalationRequest> CreateEscalationRequest(
             Guid ticketId,
-            Guid requesterId,
-            Guid? proposedRecipientId = null,
+            Guid requestedByUserId,
+            Guid? proposedRecipientUserId = null,
             EscalationRequestStatus status = EscalationRequestStatus.Waiting)
         {
-            var request = new EscalationRequest(
-                "Escalation reason.",
-                ticketId,
-                requesterId,
-                proposedRecipientId);
+            var ticket = await _context.Tickets.FindAsync(ticketId);
+
+            var result = ticket!.RequestEscalation("Reason", requestedByUserId, proposedRecipientUserId);
 
             if (status == EscalationRequestStatus.Accepted)
             {
-                request.Accept(
+                result.Value.Accept(
                     Guid.NewGuid(),
                     Guid.NewGuid(),
                     "Escalation accepted.");
             }
             else if (status == EscalationRequestStatus.Rejected)
             {
-                request.Reject(
+                result.Value.Reject(
                     Guid.NewGuid(),
                     "Escalation rejected.");
             }
 
-            _context.EscalationRequests.Add(request);
+            _context.EscalationRequests.Add(result.Value);
             await _context.SaveChangesAsync();
 
-            return request;
+            return result.Value;
         }
 
         [Fact]

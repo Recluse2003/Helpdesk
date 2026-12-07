@@ -17,7 +17,7 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetSupportQueue
                 10, 
                 TicketStatus.Open,
                 TicketPriority.Medium,
-                Guid.NewGuid(),
+                "",
                 Guid.NewGuid());
 
             var result = _validator.TestValidate(query);
@@ -32,9 +32,7 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetSupportQueue
                 -1,
                 10,
                 TicketStatus.Open,
-                TicketPriority.Medium,
-                Guid.NewGuid(),
-                Guid.NewGuid());
+                TicketPriority.Medium);
 
             var result = _validator.TestValidate(query);
 
@@ -51,9 +49,7 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetSupportQueue
                 1,
                 pageSize,
                 TicketStatus.Open,
-                TicketPriority.Medium,
-                Guid.NewGuid(),
-                Guid.NewGuid());
+                TicketPriority.Medium);
 
             var result = _validator.TestValidate(query);
 
@@ -67,9 +63,7 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetSupportQueue
                 1,
                 10,
                 (TicketStatus)999,
-                TicketPriority.Medium,
-                Guid.NewGuid(),
-                Guid.NewGuid());
+                TicketPriority.Medium);
 
             var result = _validator.TestValidate(query);
 
@@ -83,9 +77,7 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetSupportQueue
                 1,
                 10,
                 TicketStatus.Open,
-                (TicketPriority)999,
-                Guid.NewGuid(),
-                Guid.NewGuid());
+                (TicketPriority)999);
 
             var result = _validator.TestValidate(query);
 

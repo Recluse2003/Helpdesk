@@ -1,5 +1,7 @@
-﻿using Helpdesk.Api.Domain.Enums;
+﻿using Helpdesk.Api.Domain.Common;
+using Helpdesk.Api.Domain.Enums;
 using Helpdesk.Api.Domain.Exceptions;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Helpdesk.Api.Domain.Entities
 {
@@ -402,49 +404,57 @@ namespace Helpdesk.Api.Domain.Entities
         }
 
         /// <summary>
-        /// Adds an escalation request to the ticket.
+        /// Creates a new escalation request for the ticket.
         /// </summary>
         /// <remarks>
         /// Only the currently assigned support agent can request an escalation. A ticket cannot have more than one pending 
         /// escalation request. 
         /// </remarks>
-        /// <param name="escalationRequest">The escalation request being submitted.</param>
-        /// <param name="requesterDisplayName">The display name of the agent requesting the escalation.</param>
-        /// <param name="proposedRecipientDisplayName">The display name of the proposed recipient, if one is specified.</param>
-        /// <exception cref="DomainException">
-        /// Thrown when the ticket is closed, the requester is not the assigned agent, another escalation is pending, or the
-        /// supplied details are invalid.
-        /// </exception>
-        public void RequestEscalation(
-            EscalationRequest escalationRequest, 
-            string requesterDisplayName, 
-            string? proposedRecipientDisplayName)
+        /// <param name="reason">
+        /// The reason for why the ticket is being escalated.
+        /// </param>
+        /// <param name="requestedByUserId">
+        /// The unique identifier of the user escalating the ticket. Must be the ticket's currently assigned support agent.
+        /// </param>
+        /// <param name="proposedRecipientUserId">
+        /// An optional unqiue identifier for a user the requester of the ticket's escalation recommend to take over the ticket.  
+        /// </param>
+        /// <returns>
+        /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
+        /// business rule was violated. 
+        public Result<EscalationRequest> RequestEscalation(
+            string reason,
+            Guid requestedByUserId,
+            Guid? proposedRecipientUserId)
         {
-            if (escalationRequest is null)
-                throw new DomainException("An escalation request must be specified.");
+            if (AssignedToId != requestedByUserId)
+                return Error.Forbidden("Ticket.NotAssignedToUser", "Only the currently assigned support agent can request an escalation.");
 
             if (Status == TicketStatus.Closed)
-                throw new DomainException("Cannot escalate a closed ticket.");
-
-            if (AssignedToId != escalationRequest.RequestedByUserId)
-                throw new DomainException("Only the assigned support agent can request an escalation.");
+                return Error.Conflict("Ticket.Closed", "Cannot request an escalation for a closed ticket.");
 
             if (_escalationRequests.Any(e => e.Status == EscalationRequestStatus.Waiting))
-                throw new DomainException("This ticket already has a pending escalation request.");
+                return Error.Conflict("Ticket.AlreadyEscalated", "This ticket already has a pending escalation request.");
 
-            if (string.IsNullOrWhiteSpace(requesterDisplayName))
-                throw new DomainException("A valid requester display name must be specified.");
+            Result<EscalationRequest> createResult = EscalationRequest.Create(
+                reason,
+                Id,
+                requestedByUserId,
+                proposedRecipientUserId);
 
-            if (escalationRequest.ProposedRecipientUserId.HasValue && string.IsNullOrWhiteSpace(proposedRecipientDisplayName))
-                throw new DomainException("A proposed recipient display name must be specified.");
+            if (!createResult.IsSuccess)
+                return createResult.Error!;
 
-            _escalationRequests.Add(escalationRequest);
+            _escalationRequests.Add(createResult.Value);
+            UpdatedAt = DateTime.UtcNow;
 
             AddActivity(new TicketActivity(
                 Id,
                 TicketActivityType.EscalationRequested,
-                escalationRequest.RequestedByUserId,
+                requestedByUserId,
                 isPublic: false));
+
+            return createResult.Value;
         }
 
         /// <summary>
@@ -454,62 +464,68 @@ namespace Helpdesk.Api.Domain.Entities
         /// The escalation request must belong to this ticket and still be pending. The ticket must remain assigned to the 
         /// agent who requested the escalation. 
         /// </remarks>
-        /// <param name="escalationRequest">The escalation request being accepted.</param>
-        /// <param name="administratorId">The unique identifier of the administrator accepting the request.</param>
-        /// <param name="administratorDisplayName">The display name of the administrator.</param>
-        /// <param name="newSupportAgentId">The unique identifier of the support agent receiving the ticket.</param>
-        /// <param name="newSupportAgentDisplayName">The display name of the new support agent.</param>
-        /// <param name="previousSupportAgentDisplayName">The display name of the previously assigned support agent.</param>
-        /// <param name="responseReason">An optional explanation explaining the administrator's decision.</param>
-        /// <exception cref="DomainException">
-        /// Thrown when the request is invalid, does not belong to this ticket, has already been responded to, or 
-        /// the ticket is no longer eligible for escalation.
+        /// <param name="escalationRequest">
+        /// The escalation request being accepted.
+        /// </param>
+        /// <param name="administratorId">
+        /// The unique identifier of the administrator accepting the request.
+        /// </param>
+        /// <param name="newSupportAgentId">
+        /// The unique identifier of the support agent receiving the ticket.
+        /// </param>
+        /// <param name="responseReason">
+        /// An optional explanation explaining the administrator's decision.
+        /// </param>
+        /// <returns>
+        /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
+        /// business rule was violated. 
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        /// Thrown when <paramref name="escalationRequest"/> is <see langword="null"/>
         /// </exception>
-        public void AcceptEscalation(
+        /// <exception cref="ArgumentException">
+        /// Thrown when <paramref name="administratorId"/> or <paramref name="newSupportAgentId"/> is <see cref="Guid.Empty"/>.
+        /// </exception>
+        public Result AcceptEscalation(
             EscalationRequest escalationRequest, 
             Guid administratorId, 
-            string administratorDisplayName,
             Guid newSupportAgentId, 
-            string newSupportAgentDisplayName, 
-            string previousSupportAgentDisplayName, 
             string? responseReason)
         {
-            if (escalationRequest == null)
-                throw new DomainException("An escalation request must be specified.");
-
-            if (escalationRequest.TicketId != Id)
-                throw new DomainException("The escalation request does not belong to this ticket.");
-
-            if (escalationRequest.Status != EscalationRequestStatus.Waiting)
-                throw new DomainException("This escalation request has already been responded to.");
-
-            if (Status == TicketStatus.Closed)
-                throw new DomainException("Cannot accept an escalation for a closed ticket.");
-
-            if (AssignedToId != escalationRequest.RequestedByUserId)
-                throw new DomainException("The ticket is no longer assigned to the agent who requested escalation.");
+            ArgumentNullException.ThrowIfNull(escalationRequest);
 
             if (administratorId == Guid.Empty)
-                throw new DomainException("The administrator must be specified.");
+                throw new ArgumentException("The administrator must be specified.", nameof(administratorId));
 
             if (newSupportAgentId == Guid.Empty)
-                throw new DomainException("The new support agent must be specified.");
+                throw new ArgumentException("The new support agent must be specified.", nameof(newSupportAgentId));
 
-            if (string.IsNullOrWhiteSpace(administratorDisplayName))
-                throw new DomainException("The administrator's display name is required.");
+            if (escalationRequest.TicketId != Id)
+                return Error.Validation("Escalation.WrongTicket", "The escalation request does not belong to this ticket.");
 
-            if (string.IsNullOrWhiteSpace(newSupportAgentDisplayName))
-                throw new DomainException("The new support agent's display name is required.");
+            if (newSupportAgentId == escalationRequest.RequestedByUserId)
+                return Error.Validation("Escalation.SameAgentReassignment", "Cannot reassign the ticket back to the agent who requested escalation.");
 
-            escalationRequest.Accept(
+            if (escalationRequest.Status != EscalationRequestStatus.Waiting)
+                return Error.Conflict("Escalation.AlreadyResponded", "Escalation request has already been responded to.");
+
+            if (Status == TicketStatus.Closed)
+                return Error.Conflict("Ticket.Closed", "Cannot accept an escalation for a closed ticket.");
+
+            if (AssignedToId != escalationRequest.RequestedByUserId)
+                return Error.Conflict("Ticket.Reassigned", "The ticket is no longer assigned to the agent who requested escalation.");
+
+            Result acceptResult = escalationRequest.Accept(
                 administratorId,
                 newSupportAgentId,
                 responseReason);
 
+            if (!acceptResult.IsSuccess)
+                return acceptResult.Error!;
+
             AssignedToId = newSupportAgentId;
             UpdatedAt = DateTime.UtcNow;
 
-            
             AddActivity(new TicketActivity(
                 Id,
                 TicketActivityType.EscalationAccepted,
@@ -521,49 +537,58 @@ namespace Helpdesk.Api.Domain.Entities
                 TicketActivityType.Reassigned,
                 administratorId,
                 newSupportAgentId));
+
+            return Result.Success();
         }
 
         /// <summary>
         /// Rejects an escalation request without changing the ticket's assignment.
         /// </summary>
-        /// <param name="escalationRequest">The escalation request being rejected.</param>
-        /// <param name="administratorId">The unique identifier of the administrator rejecting the request.</param>
-        /// <param name="administratorDisplayName">The display name of the administrator.</param>
-        /// <param name="responseReason">An optional explanation accompanying the administrator's decision.</param>
-        /// <exception cref="DomainException">
-        /// Thrown when the request is invalid, does not belong to this ticket, has already been responded to, or the 
-        /// ticket is no longer eligible for escalation.
+        /// <param name="escalationRequest">
+        /// The escalation request being rejected.
+        /// </param>
+        /// <param name="administratorId">
+        /// The unique identifier of the administrator rejecting the request.
+        /// </param>
+        /// <param name="responseReason">
+        /// An optional explanation accompanying the administrator's decision.
+        /// </param>
+        /// <returns>
+        /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
+        /// business rule was violated. 
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        /// Thrown when <paramref name="escalationRequest"/> is <see langword="null"/>
         /// </exception>
-        public void RejectEscalation(
+        /// <exception cref="ArgumentException">
+        /// Thrown when <paramref name="administratorId"/> is <see cref="Guid.Empty"/>.
+        /// </exception>
+        public Result RejectEscalation(
             EscalationRequest escalationRequest,
             Guid administratorId,
-            string administratorDisplayName,
             string? responseReason)
         {
-            if (escalationRequest == null)
-                throw new DomainException("An escalation request must be specified.");
-
-            if (escalationRequest.TicketId != Id)
-                throw new DomainException("The escalation request does not belong to this ticket.");
-
-            if (escalationRequest.Status != EscalationRequestStatus.Waiting)
-                throw new DomainException("This escalation request has already been responded to.");
-
-            if (Status == TicketStatus.Closed)
-                throw new DomainException("Cannot reject an escalation for a closed ticket.");
-
-            if (AssignedToId != escalationRequest.RequestedByUserId)
-                throw new DomainException("The ticket is no longer assigned to the agent who requested escalation.");
+            ArgumentNullException.ThrowIfNull(escalationRequest);
 
             if (administratorId == Guid.Empty)
-                throw new DomainException("The administrator must be specified.");
+                throw new ArgumentException("The administrator must be specified.", nameof(administratorId));
 
-            if (string.IsNullOrWhiteSpace(administratorDisplayName))
-                throw new DomainException("The administrator's display name is required.");
+            if (escalationRequest.TicketId != Id)
+                return Error.Validation("Escalation.WrongTicket", "The escalation request does not belong to this ticket.");
 
-            escalationRequest.Reject(
-                administratorId,
-                responseReason);
+            if (escalationRequest.Status != EscalationRequestStatus.Waiting)
+                return Error.Conflict("Escalation.AlreadyResponded", "This escalation request has already been responded to.");
+
+            if (Status == TicketStatus.Closed)
+                return Error.Conflict("Ticket.Closed", "Cannot reject an escalation for a closed ticket.");
+
+            if (AssignedToId != escalationRequest.RequestedByUserId)
+                return Error.Conflict("Ticket.Reassigned", "The ticket is no longer assigned to the agent who requested escalation.");
+
+            Result rejectResult = escalationRequest.Reject(administratorId, responseReason);
+
+            if (!rejectResult.IsSuccess)
+                return rejectResult.Error!;
 
             UpdatedAt = DateTime.UtcNow;
 
@@ -572,6 +597,8 @@ namespace Helpdesk.Api.Domain.Entities
                 TicketActivityType.EscalationRejected,
                 administratorId,
                 isPublic: false));
+
+            return Result.Success();
         }
     }
 }

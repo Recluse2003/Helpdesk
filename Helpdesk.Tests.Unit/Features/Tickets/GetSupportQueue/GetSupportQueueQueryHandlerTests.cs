@@ -154,28 +154,6 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetSupportQueue
         }
 
         [Fact]
-        public async Task Handle_WhenFilteringByCustomer_ReturnsOnlyCustomerTickets()
-        {
-            // Arrange
-            var customer1 = await CreateUser("Customer One");
-            var customer2 = await CreateUser("Customer Two");
-
-            await CreateTicketAsync(customer1.Id, "Customer One ticket");
-            await CreateTicketAsync(customer2.Id, "Customer Two ticket");
-
-            var query = new GetSupportQueueQuery(
-                CustomerId: customer1.Id);
-
-            // Act
-            var result = await _handler.Handle(query, CancellationToken.None);
-
-            // Assert
-            result.Value.Items.Should().ContainSingle();
-            result.Value.Items.Single().CreatedById.Should().Be(customer1.Id);
-            result.Value.Items.Single().CreatedByDisplayName.Should().Be("Customer One");
-        }
-
-        [Fact]
         public async Task Handle_WhenFilteringByAssignee_ReturnsOnlyAssignedTickets()
         {
             // Arrange
@@ -279,7 +257,6 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetSupportQueue
 
             var query = new GetSupportQueueQuery(
                 Priority: TicketPriority.High,
-                CustomerId: customer1.Id,
                 AssigneeId: agent.Id);
 
             // Act

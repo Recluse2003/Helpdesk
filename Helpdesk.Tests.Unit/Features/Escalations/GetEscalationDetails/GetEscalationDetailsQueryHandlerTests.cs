@@ -85,21 +85,19 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.GetEscalationDetails
         }
 
         private async Task<EscalationRequest> CreateActiveEscalationRequest(
-            Guid ticketId, 
-            Guid requestedByUserId, 
+            Guid ticketId,
+            Guid requestedByUserId,
             Guid? proposedRecipientUserId = null)
         {
-            var escalationRequest = new EscalationRequest(
-                "Escalation reason.",
-                ticketId,
-                requestedByUserId,
-                proposedRecipientUserId);
+            var ticket = await _context.Tickets.FindAsync(ticketId);
 
-            _context.EscalationRequests.Add(escalationRequest);
+            ticket!.RequestEscalation("Reason", requestedByUserId, proposedRecipientUserId);
+
             await _context.SaveChangesAsync();
 
-            return escalationRequest;
+            return ticket.EscalationRequests.First();
         }
+
 
         [Fact]
         public async Task Handle_WhenUserDoesNotExist_ReturnsNotFound()

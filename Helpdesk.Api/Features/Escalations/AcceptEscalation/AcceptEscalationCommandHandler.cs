@@ -30,8 +30,8 @@ namespace Helpdesk.Api.Features.Escalations.AcceptEscalation
         /// <summary>
         /// Processes an escalation acceptance request.
         /// </summary>
-        /// <param name="command">Contains the escalation request ID, administrator ID, selected support agent ID and optional
-        /// response reason.</param>
+        /// <param name="command">Contains the escalation request ID, administrator ID, selected support agent ID and 
+        /// optional response reason.</param>
         /// <param name="cancellationToken">A token used to cancel the asynchronous operation.</param>
         /// <returns>
         /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> stating
@@ -63,13 +63,10 @@ namespace Helpdesk.Api.Features.Escalations.AcceptEscalation
 
             // Retrieves the escalation request and verifies that it exists, and is in a waiting state. 
             EscalationRequest? escalationRequest = await _context.EscalationRequests
-                .FindAsync(command.EscalationRequestId, cancellationToken);
+                .FindAsync([command.EscalationRequestId], cancellationToken);
 
             if (escalationRequest == null)
                 return Error.NotFound("Escalation.NotFound", "Escalation request not found.");
-
-            if (escalationRequest.Status != EscalationRequestStatus.Waiting)
-                return Error.Conflict("Escalation.AlreadyResponded", "Escalation request has already been responded to.");
 
             // Retrieves the ticket associated with the escalation request, and verifies that it exists. 
             Ticket? ticket = await _context.Tickets
@@ -93,18 +90,15 @@ namespace Helpdesk.Api.Features.Escalations.AcceptEscalation
             if (!isSupportAgent)
                 return Error.Validation("Escalation.InvalidSupportAgent", "The selected user must be a support agent.");
 
-            // Retrieves the current assigned agent, used for retrieving their display name. 
-            ApplicationUser? previousSupportAgent = await _userManager.FindByIdAsync(ticket.AssignedToId.ToString());
-
             // Handles the acceptance of the escalation through the assoicated ticket, before persisting the changes.
-            ticket.AcceptEscalation(
+            Result acceptResult = ticket.AcceptEscalation(
                 escalationRequest,
                 command.UserId,
-                user.DisplayName,
                 command.NewSupportAgentId,
-                newSupportAgent.DisplayName,
-                previousSupportAgent != null ? previousSupportAgent.DisplayName : "Unknown user",
                 command.ResponseReason);
+
+            if (!acceptResult.IsSuccess)
+                return acceptResult.Error!;
 
             await _context.SaveChangesAsync(cancellationToken);
 

@@ -3,7 +3,6 @@ using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
 using Helpdesk.Api.Domain.Enums;
 using Helpdesk.Api.Features.Escalations.GetEscalationDetails;
-using Helpdesk.Api.Features.Escalations.RequestEscalation;
 using Helpdesk.Api.Infrastructure.Persistence;
 using Helpdesk.Api.Infrastructure.Persistence.Models;
 using Helpdesk.Api.Shared.Interfaces;
@@ -13,12 +12,16 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Xunit.Abstractions;
 
 
 namespace Helpdesk.Tests.Integration.Features.Escalations
 {
     public class GetEscalationDetailsEndpointTests : IntegrationTestBase
     {
+
         public GetEscalationDetailsEndpointTests(CustomWebApplicationFactory factory) : base(factory)
         {
         }
@@ -92,17 +95,20 @@ namespace Helpdesk.Tests.Integration.Features.Escalations
 
             var context = scope.ServiceProvider.GetRequiredService<HelpdeskDbContext>();
 
-            var escalationRequest = new EscalationRequest(
-                "Escalation Reason.",
-                ticketId,
-                requestedByUserId,
-                proposedRecipientUserId);
-
-            context.EscalationRequests.Add(escalationRequest);
+            var ticket = await context.Tickets.FindAsync(ticketId);
 
             await context.SaveChangesAsync();
 
-            return escalationRequest;
+            ticket!.RequestEscalation(
+                "Escalation Reason.",
+                requestedByUserId,
+                proposedRecipientUserId == null ? null : proposedRecipientUserId);
+
+            await context.SaveChangesAsync();
+
+            return await context.EscalationRequests
+                .AsNoTracking()
+                .SingleAsync(x => x.TicketId == ticketId);
         }
 
         private void Authenticate(string token)
@@ -215,7 +221,14 @@ namespace Helpdesk.Tests.Integration.Features.Escalations
             // Assert
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var responseBody = await response.Content.ReadFromJsonAsync<EscalationRequestDetailsDto>();
+            var responseBody = await response.Content.ReadFromJsonAsync<EscalationRequestDetailsDto>(
+                new JsonSerializerOptions(JsonSerializerDefaults.Web)
+                {
+                    Converters = { new JsonStringEnumConverter() }
+                }
+            );
+
+            escalationRequest.Id.Should().NotBeEmpty();
 
             responseBody.Should().NotBeNull();
 
@@ -267,7 +280,12 @@ namespace Helpdesk.Tests.Integration.Features.Escalations
             // Assert
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var responseBody = await response.Content.ReadFromJsonAsync<EscalationRequestDetailsDto>();
+            var responseBody = await response.Content.ReadFromJsonAsync<EscalationRequestDetailsDto>(
+                new JsonSerializerOptions(JsonSerializerDefaults.Web)
+                {
+                    Converters = { new JsonStringEnumConverter() }
+                }
+            );
 
             responseBody.Should().NotBeNull();
 

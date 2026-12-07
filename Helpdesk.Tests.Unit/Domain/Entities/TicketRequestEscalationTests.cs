@@ -18,13 +18,11 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             return ticket;
         }
 
-        private static EscalationRequest CreateEscalationRequest(Guid ticketId, Guid requesterId, Guid? proposedRecipientId = null)
+        private static EscalationRequest CreateEscalationRequest(Ticket ticket, Guid requestedByUserId, Guid? proposedRecipientUserId = null)
         {
-            return new EscalationRequest(
-                "Escalation reason.",
-                ticketId,
-                requesterId,
-                proposedRecipientId);
+            var result = ticket!.RequestEscalation("Reason", requestedByUserId, proposedRecipientUserId);
+
+            return result.Value;
         }
 
         [Fact]
@@ -34,16 +32,14 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var agentId = Guid.NewGuid();
             var ticket = CreateAssignedTicket(agentId: agentId);
 
-            var request = CreateEscalationRequest(ticket.Id, agentId);
-
             // Act
             ticket.RequestEscalation(
-                request,
-                "Support Agent",
+                "Reason",
+                agentId,
                 null);
 
             // Assert
-            ticket.EscalationRequests.Should().ContainSingle().Which.Should().BeSameAs(request);
+            ticket.EscalationRequests.Should().ContainSingle();
 
             ticket.Activities.Should().HaveCount(3);
         }
@@ -58,12 +54,10 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             ticket.Resolve();
             ticket.Close();
 
-            var request = CreateEscalationRequest(ticket.Id, agentId);
-
             // Act
             var act = () => ticket.RequestEscalation(
-                request,
-                "Support Agent",
+                "Reason",
+                agentId,
                 null);
 
             // Assert
@@ -79,12 +73,11 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var unrelatedUserId = Guid.NewGuid();
 
             var ticket = CreateAssignedTicket(agentId: agentId);
-            var request = CreateEscalationRequest(ticket.Id, unrelatedUserId);
 
             // Act
             var act = () => ticket.RequestEscalation(
-                request,
-                "Unrelated User",
+                "Reason",
+                unrelatedUserId,
                 null);
 
             // Assert
@@ -99,77 +92,17 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var agentId = Guid.NewGuid();
             var ticket = CreateAssignedTicket(agentId: agentId);
 
-            var firstRequest = CreateEscalationRequest(ticket.Id, agentId);
-            var secondRequest = CreateEscalationRequest(ticket.Id, agentId);
-
-            ticket.RequestEscalation(firstRequest, "Support Agent", null);
+            ticket.RequestEscalation("First request", agentId, null);
 
             // Act
             var act = () => ticket.RequestEscalation(
-                secondRequest,
-                "Support Agent",
+                "Second request",
+                agentId,
                 null);
 
             // Assert
             act.Should().Throw<DomainException>();
             ticket.EscalationRequests.Should().ContainSingle();
-        }
-
-        [Fact]
-        public void RequestEscalation_WhenRequesterDisplayNameIsEmpty_ThrowsDomainException()
-        {
-            // Arrange
-            var agentId = Guid.NewGuid();
-            var ticket = CreateAssignedTicket(agentId: agentId);
-            var request = CreateEscalationRequest(ticket.Id, agentId);
-
-            // Act
-            var act = () => ticket.RequestEscalation(request, " ", null);
-
-            // Assert
-            act.Should().Throw<DomainException>();
-            ticket.EscalationRequests.Should().BeEmpty();
-        }
-
-        [Fact]
-        public void RequestEscalation_WhenProposedRecipientHasNoDisplayName_ThrowsDomainException()
-        {
-            // Arrange
-            var agentId = Guid.NewGuid();
-            var recipientId = Guid.NewGuid();
-
-            var ticket = CreateAssignedTicket(agentId: agentId);
-            var request = CreateEscalationRequest(ticket.Id, agentId, recipientId);
-
-            // Act
-            var act = () => ticket.RequestEscalation(
-                request,
-                "Support Agent",
-                null);
-
-            // Assert
-            act.Should().Throw<DomainException>();
-            ticket.EscalationRequests.Should().BeEmpty();
-        }
-
-        [Fact]
-        public void RequestEscalation_WhenProposedRecipientHasDisplayName_AddsRequest()
-        {
-            // Arrange
-            var agentId = Guid.NewGuid();
-            var recipientId = Guid.NewGuid();
-
-            var ticket = CreateAssignedTicket(agentId: agentId);
-            var request = CreateEscalationRequest(ticket.Id, agentId, recipientId);
-
-            // Act
-            ticket.RequestEscalation(
-                request,
-                "Support Agent",
-                "Senior Support Agent");
-
-            // Assert
-            ticket.EscalationRequests.Should().ContainSingle().Which.Should().BeSameAs(request);
         }
     }
 }

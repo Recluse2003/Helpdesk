@@ -2,7 +2,6 @@
 using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
 using Helpdesk.Api.Domain.Enums;
-using Helpdesk.Api.Features.Escalations.AcceptEscalation;
 using Helpdesk.Api.Infrastructure.Persistence;
 using Helpdesk.Api.Infrastructure.Persistence.Models;
 using Helpdesk.Api.Shared.Interfaces;
@@ -97,16 +96,14 @@ namespace Helpdesk.Tests.Integration.Features.Escalations
 
             var proposedRecipientUser = await context.Users.FirstOrDefaultAsync(x => x.Id == proposedRecipientUserId);
 
-            var escalationRequest = new EscalationRequest(
+            ticket.RequestEscalation(
                 "Escalation reason.",
-                ticket.Id,
                 requestedByUser.Id,
                 proposedRecipientUser == null ? null : proposedRecipientUser.Id);
 
-            context.EscalationRequests.Add(escalationRequest);
             await context.SaveChangesAsync();
 
-            return escalationRequest;
+            return ticket.EscalationRequests.FirstOrDefault()!;
         }
 
         private void Authenticate(string token)
@@ -266,10 +263,7 @@ namespace Helpdesk.Tests.Integration.Features.Escalations
 
                 var storedRequest = await context.EscalationRequests.SingleAsync(x => x.Id == escalationRequest.Id);
 
-                storedRequest.Accept(
-                    administrator.Id,
-                    newAgent.Id,
-                    "Accepted.");
+                ticket.AcceptEscalation(storedRequest, administrator.Id, newAgent.Id, "Accepted.");
 
                 await context.SaveChangesAsync();
             }

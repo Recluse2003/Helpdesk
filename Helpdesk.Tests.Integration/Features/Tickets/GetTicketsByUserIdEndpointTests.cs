@@ -339,36 +339,5 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
 
             result!.Tickets.Items.Should().ContainSingle(x => x.Title == "target");
         }
-
-
-        [Fact]
-        public async Task GetMyTickets_WhenSearchTermIsSpecified_ReturnsOnlySpecifiedTickets()
-        {
-            // Arrange
-            var customer = await CreateUserAsync(
-                "Customer",
-                RoleNames.Customer);
-
-            await CreateTicketAsync(customer.Id, null, "target");
-            await CreateTicketAsync(customer.Id);
-
-            var token = await GenerateAccessTokenAsync(customer);
-            Authenticate(token);
-
-            // Act
-            var response = await GetTicketsByUserIdAsync("?pageNumber=1&pageSize=10&searchTerm=target");
-
-            // Assert
-            response.StatusCode.Should().Be(HttpStatusCode.OK);
-
-            var result = await response.Content.ReadFromJsonAsync<GetTicketsByUserIdResponse>(
-                TestJsonOptions.Default
-            );
-
-            result.Tickets.Should().NotBeNull();
-            result!.Tickets.Items.Should().HaveCount(1);
-
-            result!.Tickets.Items.Should().ContainSingle(x => x.Title == "target");
-        }
     }
 }

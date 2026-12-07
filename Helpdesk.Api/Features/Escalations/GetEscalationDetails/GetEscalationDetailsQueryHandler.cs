@@ -53,7 +53,7 @@ namespace Helpdesk.Api.Features.Escalations.GetEscalationDetails
 
             // Retrieve request.
             EscalationRequest? escalationRequest = await _context.EscalationRequests
-                .FindAsync(query.EscalationRequestId, cancellationToken);
+                .FindAsync([query.EscalationRequestId], cancellationToken);
 
             if (escalationRequest == null)
                 return Error.NotFound("Escalation.NotFound", "Escalation request not found.");

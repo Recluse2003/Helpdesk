@@ -1,4 +1,5 @@
 ﻿using FluentAssertions;
+using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
 using Helpdesk.Api.Domain.Enums;
 using Helpdesk.Api.Domain.Exceptions;
@@ -11,15 +12,17 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             string reason = "Response Reason",
             Guid? proposedRecipientUserId = null)
         {
-            return new EscalationRequest(
+            var result = EscalationRequest.Create(
                 reason,
                 Guid.NewGuid(),
                 Guid.NewGuid(),
                 proposedRecipientUserId);
+
+            return result.Value;
         }
 
         [Fact]
-        public void Constructor_WithValidDetails_ShouldCreateEscalationRequest()
+        public void Create_WithValidDetails_ShouldCreateEscalationRequest()
         {
             // Arrange
             var reason = "Response Reason";
@@ -28,13 +31,17 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var proposedRecipientUserId = Guid.NewGuid();
 
             // Act
-            var request = new EscalationRequest(
+            var result = EscalationRequest.Create(
                 reason,
                 ticketId,
                 requestedByUserId,
                 proposedRecipientUserId);
 
             // Assert
+            result.IsSuccess.Should().BeTrue();
+            result.Error.Should().BeNull();
+
+            var request = result.Value;
             request.Id.Should().NotBeEmpty();
             request.Reason.Should().Be(reason);
             request.TicketId.Should().Be(ticketId);
@@ -52,63 +59,74 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
         [InlineData("")]
         [InlineData(" ")]
         [InlineData("   ")]
-        public void Constructor_WithMissingReason_ShouldThrowDomainException(string reason)
+        public void Create_WithMissingReason_ShouldThrowDomainException(string reason)
         {
             // Arrange
             var ticketId = Guid.NewGuid();
             var requestedByUserId = Guid.NewGuid();
 
             // Act
-            Action act = () => new EscalationRequest(reason, ticketId, requestedByUserId, null);
+            var result = EscalationRequest.Create(reason, ticketId, requestedByUserId, null);
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("Escalation reason is required.");
+            result.IsSuccess.Should().BeFalse();
+            result.Error.Should().NotBeNull();
+            result.Error!.Id.Should().Be("Escalation.ReasonRequired");
+            result.Error.Type.Should().Be(ErrorType.Validation);
         }
 
         [Fact]
-        public void Constructor_WithReasonExceeding5000Characters_ShouldThrowDomainException()
+        public void Create_WithReasonExceeding5000Characters_ShouldThrowDomainException()
         {
             // Arrange
             var reason = new string('a', 5001);
 
             // Act
-            Action act = () => new EscalationRequest(reason, Guid.NewGuid(), Guid.NewGuid(), null);
+            var result = EscalationRequest.Create(reason, Guid.NewGuid(), Guid.NewGuid(), null);
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("Escalation reason cannot exceed 5000 characters.");
+            result.IsSuccess.Should().BeFalse();
+            result.Error.Should().NotBeNull();
+            result.Error!.Id.Should().Be("Escalation.ReasonTooLong");
+            result.Error.Type.Should().Be(ErrorType.Validation);
         }
 
         [Fact]
-        public void Constructor_WithEmptyTicketId_ShouldThrowDomainException()
-        {
-            // Act
-            Action act = () => new EscalationRequest("Valid reason", Guid.Empty, Guid.NewGuid(), null);
-
-            // Assert
-            act.Should().Throw<DomainException>().WithMessage("A ticket must be specified.");
-        }
-
-        [Fact]
-        public void Constructor_WithEmptyRequestingUserId_ShouldThrowDomainException()
-        {
-            // Act
-            Action act = () => new EscalationRequest("Valid reason", Guid.NewGuid(), Guid.Empty, null);
-
-            // Assert
-            act.Should().Throw<DomainException>().WithMessage("A requesting user must be specified.");
-        }
-
-        [Fact]
-        public void Constructor_WithRequestingUserAsProposedRecipient_ShouldThrowDomainException()
+        public void Create_WithSameRequestingAndProposedRecipientUserId_ShouldReturnValidationError()
         {
             // Arrange
             var userId = Guid.NewGuid();
 
             // Act
-            Action act = () => new EscalationRequest("Valid reason", Guid.NewGuid(), userId, userId);
+            var result = EscalationRequest.Create("Valid reason", Guid.NewGuid(), userId, userId);
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("A requesting user can not propose to escalate a ticket to themself.");
+            result.IsSuccess.Should().BeFalse();
+            result.Error.Should().NotBeNull();
+            result.Error!.Id.Should().Be("Escalation.SelfAssignmentNotAllowed");
+            result.Error.Type.Should().Be(ErrorType.Validation);
+        }
+
+        [Fact]
+        public void Create_WithEmptyTicketId_ShouldThrowArgumentException()
+        {
+            // Act
+            Action act = () => EscalationRequest.Create("Valid reason", Guid.Empty, Guid.NewGuid(), null);
+
+            // Assert
+            act.Should().Throw<ArgumentException>()
+                .WithParameterName("ticketId");
+        }
+
+        [Fact]
+        public void Create_WithEmptyRequestingUserId_ShouldThrowArgumentException()
+        {
+            // Act
+            Action act = () => EscalationRequest.Create("Valid reason", Guid.NewGuid(), Guid.Empty, null);
+
+            // Assert
+            act.Should().Throw<ArgumentException>()
+                .WithParameterName("requestedByUserId");
         }
 
         [Fact]
@@ -159,7 +177,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             Action act = () => request.Accept(Guid.Empty, Guid.NewGuid(), null);
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("The responding user must be specified.");
+            act.Should().Throw<ArgumentException>().WithParameterName("respondedByUserId");
         }
 
         [Fact]
@@ -172,7 +190,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             Action act = () => request.Accept(Guid.NewGuid(), Guid.Empty, null);
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("The new support agent must be specified.");
+            act.Should().Throw<ArgumentException>().WithParameterName("newSupportAgentId");
         }
 
         [Fact]
@@ -183,10 +201,15 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var responseReason = new string('a', 5001);
 
             // Act
-            Action act = () => request.Accept(Guid.NewGuid(), Guid.NewGuid(), responseReason);
+            var result = request.Accept(Guid.NewGuid(), Guid.NewGuid(), responseReason);
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("Escalation response reason cannot exceed 5000 characters.");
+            request.Status.Should().Be(EscalationRequestStatus.Waiting);
+
+            result.IsSuccess.Should().BeFalse();
+            result.Error.Should().NotBeNull();
+            result.Error!.Id.Should().Be("Escalation.ResponseReasonTooLong");
+            result.Error.Type.Should().Be(ErrorType.Validation);
         }
 
         [Fact]
@@ -197,10 +220,13 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             request.Accept(Guid.NewGuid(), Guid.NewGuid(), null);
 
             // Act
-            Action act = () => request.Accept(Guid.NewGuid(), Guid.NewGuid(), null);
+            var result = request.Accept(Guid.NewGuid(), Guid.NewGuid(), null);
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("This escalation request has already been responded to.");
+            result.IsSuccess.Should().BeFalse();
+            result.Error.Should().NotBeNull();
+            result.Error!.Id.Should().Be("Escalation.AlreadyResponded");
+            result.Error.Type.Should().Be(ErrorType.Conflict);
         }
 
         [Fact]
@@ -211,10 +237,13 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             request.Reject(Guid.NewGuid(), null);
 
             // Act
-            Action act = () => request.Accept(Guid.NewGuid(), Guid.NewGuid(), null);
+            var result = request.Accept(Guid.NewGuid(), Guid.NewGuid(), null);
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("This escalation request has already been responded to.");
+            result.IsSuccess.Should().BeFalse();
+            result.Error.Should().NotBeNull();
+            result.Error!.Id.Should().Be("Escalation.AlreadyResponded");
+            result.Error.Type.Should().Be(ErrorType.Conflict);
         }
 
         [Fact]
@@ -261,7 +290,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             Action act = () => request.Reject(Guid.Empty, null);
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("The responding user must be specified.");
+            act.Should().Throw<ArgumentException>().WithParameterName("respondedByUserId");
         }
 
         [Fact]
@@ -272,10 +301,13 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var responseReason = new string('a', 5001);
 
             // Act
-            Action act = () => request.Reject(Guid.NewGuid(), responseReason);
+            var result = request.Accept(Guid.NewGuid(), Guid.NewGuid(), null);
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("Escalation response reason cannot exceed 5000 characters.");
+            result.IsSuccess.Should().BeFalse();
+            result.Error.Should().NotBeNull();
+            result.Error!.Id.Should().Be("Escalation.ResponseReasonTooLong");
+            result.Error.Type.Should().Be(ErrorType.Validation);
         }
 
         [Fact]
@@ -286,10 +318,13 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             request.Reject(Guid.NewGuid(), null);
 
             // Act
-            Action act = () => request.Reject(Guid.NewGuid(), null);
+            var result = request.Accept(Guid.NewGuid(), Guid.NewGuid(), null);
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("This escalation request has already been responded to.");
+            result.IsSuccess.Should().BeFalse();
+            result.Error.Should().NotBeNull();
+            result.Error!.Id.Should().Be("Escalation.AlreadyResponded");
+            result.Error.Type.Should().Be(ErrorType.Conflict);
         }
 
         [Fact]
@@ -300,10 +335,13 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             request.Accept(Guid.NewGuid(), Guid.NewGuid(), null);
 
             // Act
-            Action act = () => request.Reject(Guid.NewGuid(), null);
+            var result = request.Accept(Guid.NewGuid(), Guid.NewGuid(), null);
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("This escalation request has already been responded to.");
+            result.IsSuccess.Should().BeFalse();
+            result.Error.Should().NotBeNull();
+            result.Error!.Id.Should().Be("Escalation.AlreadyResponded");
+            result.Error.Type.Should().Be(ErrorType.Conflict);
         }
     }
 }

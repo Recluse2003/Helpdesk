@@ -2,9 +2,6 @@
 using Helpdesk.Api.Domain.Entities;
 using Helpdesk.Api.Domain.Enums;
 using Helpdesk.Api.Domain.Exceptions;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Helpdesk.Tests.Unit.Domain.Entities
 {
@@ -21,18 +18,12 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
 
             ticket.Claim(agentId, "Original Support Agent");
 
-            var request = new EscalationRequest(
+            var result = ticket.RequestEscalation(
                 "Escalation reason",
-                ticket.Id,
                 agentId,
                 Guid.NewGuid());
 
-            ticket.RequestEscalation(
-                request,
-                "Original Support Agent",
-                "Senior Support Agent");
-
-            return (ticket, agentId, request);
+            return (ticket, agentId, result.Value);
         }
 
         [Fact]
@@ -50,10 +41,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             ticket.AcceptEscalation(
                 request,
                 administratorId,
-                "Administrator",
                 newAgentId,
-                "Senior Support Agent",
-                "Original Support Agent",
                 "Escalation response reason.");
 
             // Assert
@@ -78,10 +66,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var act = () => ticket.AcceptEscalation(
                 null!,
                 Guid.NewGuid(),
-                "Administrator",
                 Guid.NewGuid(),
-                "New Agent",
-                "Old Agent",
                 "Accepted.");
 
             // Assert
@@ -103,10 +88,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var act = () => otherTicket.AcceptEscalation(
                 request,
                 Guid.NewGuid(),
-                "Administrator",
                 Guid.NewGuid(),
-                "New Agent",
-                "Old Agent",
                 "Escalation response reason.");
 
             // Assert
@@ -128,10 +110,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var act = () => ticket.AcceptEscalation(
                 request,
                 Guid.NewGuid(),
-                "Administrator",
                 Guid.NewGuid(),
-                "New Agent",
-                "Old Agent",
                 "Accepted.");
 
             // Assert
@@ -152,10 +131,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var act = () => ticket.AcceptEscalation(
                 request,
                 Guid.NewGuid(),
-                "Administrator",
                 Guid.NewGuid(),
-                "New Agent",
-                "Old Agent",
                 "Escalation response reason.");
 
             // Assert
@@ -182,10 +158,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var act = () => ticket.AcceptEscalation(
                 request,
                 Guid.NewGuid(),
-                "Administrator",
                 Guid.NewGuid(),
-                "New Agent",
-                "Old Agent",
                 "Escalation response reason.");
 
             // Assert
@@ -204,10 +177,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var act = () => ticket.AcceptEscalation(
                 request,
                 Guid.Empty,
-                "Administrator",
                 Guid.NewGuid(),
-                "New Agent",
-                "Old Agent",
                 "Escalation response reason.");
 
             // Assert
@@ -225,52 +195,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var act = () => ticket.AcceptEscalation(
                 request,
                 Guid.NewGuid(),
-                "Administrator",
                 Guid.Empty,
-                "New Agent",
-                "Old Agent",
-                "Escalation response reason.");
-
-            // Assert
-            act.Should().Throw<DomainException>();
-            request.Status.Should().Be(EscalationRequestStatus.Waiting);
-        }
-
-        [Fact]
-        public void AcceptEscalation_WhenAdministratorDisplayNameIsEmpty_ThrowsDomainException()
-        {
-            // Arrange
-            var (ticket, _, request) = CreateTicketWithEscalationRequest();
-
-            // Act
-            var act = () => ticket.AcceptEscalation(
-                request,
-                Guid.NewGuid(),
-                " ",
-                Guid.NewGuid(),
-                "New Agent",
-                "Old Agent",
-                "Escalation response reason.");
-
-            // Assert
-            act.Should().Throw<DomainException>();
-            request.Status.Should().Be(EscalationRequestStatus.Waiting);
-        }
-
-        [Fact]
-        public void AcceptEscalation_WhenNewAgentDisplayNameIsEmpty_ThrowsDomainException()
-        {
-            // Arrange
-            var (ticket, _, request) = CreateTicketWithEscalationRequest();
-
-            // Act
-            var act = () => ticket.AcceptEscalation(
-                request,
-                Guid.NewGuid(),
-                "Administrator",
-                Guid.NewGuid(),
-                " ",
-                "Old Agent",
                 "Escalation response reason.");
 
             // Assert

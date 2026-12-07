@@ -34,28 +34,14 @@ namespace Helpdesk.Api.Features.Escalations.RequestEscalation
         /// </returns>
         public async Task<Result<Guid>> Handle(RequestEscalationCommand command, CancellationToken cancellationToken)
         {
-            // Retrieves the requesting user, and verifies they exist and are a support agent.
+            // Verifiies the requester exists and is a support agent. 
             ApplicationUser? user = await _userManager.FindByIdAsync(command.UserId.ToString());
 
             if (user == null)
                 return Error.NotFound("User.NotFound", "User not found.");
 
-            bool isSupportAgent = await _userManager.IsInRoleAsync(user, RoleNames.SupportAgent);
-
-            if (!isSupportAgent)
+            if (!await _userManager.IsInRoleAsync(user, RoleNames.SupportAgent))
                 return Error.Forbidden("Ticket.EscalationRequestForbidden", "You are not authorised to request ticket escalation.");
-
-            // Retrieves the ticket being escalated, and verifies that it exists amd that the requester is the current assigned
-            // agent to the ticket
-            Ticket? ticket = await _context.Tickets
-                .Include(t => t.EscalationRequests)
-                .FirstOrDefaultAsync(t => t.Id == command.TicketId, cancellationToken);
-
-            if (ticket == null)
-                return Error.NotFound("Ticket.NotFound", "Ticket not found.");
-
-            if (ticket.AssignedToId != command.UserId)
-                return Error.Forbidden("Ticket.EscalationRequestForbidden", "You can only request ticket escalatiom of tickets assigned to you.");
 
             // If provided, verifies the proposed new support agent isn't the requester, that they exist, and that they are 
             // a support agent. 
@@ -63,42 +49,36 @@ namespace Helpdesk.Api.Features.Escalations.RequestEscalation
 
             if (command.ProposedRecipientUserId.HasValue)
             {
-                if (command.ProposedRecipientUserId.Value == command.UserId)
-                {
-                    return Error.Validation("Escalation.SelfAssignmentNotAllowed", "You cannot propose yourself as the recipient of an escalation.");
-                }
-
                 proposedRecipient = await _userManager.FindByIdAsync(command.ProposedRecipientUserId.Value.ToString());
 
                 if (proposedRecipient == null)
                     return Error.NotFound("Escalation.ProposedRecipientNotFound", "The proposed recipient was not found.");
 
-                bool isRecipientSupportAgent = await _userManager.IsInRoleAsync(proposedRecipient, RoleNames.SupportAgent);
-
-                if (!isRecipientSupportAgent)
+                if (!await _userManager.IsInRoleAsync(proposedRecipient, RoleNames.SupportAgent))
                     return Error.Validation("Escalation.InvalidProposedRecipient", "The proposed recipient must be a support agent.");
             }
 
+            // Verifies the ticket being escalated exists
+            Ticket? ticket = await _context.Tickets
+                .Include(t => t.EscalationRequests)
+                .FirstOrDefaultAsync(t => t.Id == command.TicketId, cancellationToken);
+
+            if (ticket == null)
+                return Error.NotFound("Ticket.NotFound", "Ticket not found.");
+
             // Creates the escalation request, and persists it. 
-            EscalationRequest escalationRequest = new EscalationRequest(command.Reason, command.TicketId, command.UserId, command.ProposedRecipientUserId);
+            Result<EscalationRequest> escalationResult = ticket.RequestEscalation(
+                command.Reason,
+                command.UserId,
+                command.ProposedRecipientUserId);
 
-            ticket.RequestEscalation(escalationRequest, user.DisplayName, proposedRecipient?.DisplayName);
+            if (!escalationResult.IsSuccess)
+                return escalationResult.Error!;
 
-            _context.ChangeTracker.DetectChanges();
-
-            foreach (var entry in _context.ChangeTracker.Entries())
-            {
-                Console.WriteLine(
-                    $"Entity: {entry.Entity.GetType().Name}, " +
-                    $"State: {entry.State}, " +
-                    $"Key: {entry.Metadata.FindPrimaryKey()?.Properties
-                        .Select(p => entry.Property(p.Name).CurrentValue)
-                        .FirstOrDefault()}");
-            }
-
+            // Persist and return the new escalation request's ID
             await _context.SaveChangesAsync(cancellationToken);
 
-            return escalationRequest.Id;
+            return escalationResult.Value.Id;
         }
     }
 }

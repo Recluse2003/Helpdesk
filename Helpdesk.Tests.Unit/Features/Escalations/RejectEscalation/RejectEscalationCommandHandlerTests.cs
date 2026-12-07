@@ -91,16 +91,13 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.RejectEscalation
             Guid requestedByUserId,
             Guid? proposedRecipientUserId = null)
         {
-            var escalationRequest = new EscalationRequest(
-                "Escalation reason.",
-                ticketId,
-                requestedByUserId,
-                proposedRecipientUserId);
+            var ticket = await _context.Tickets.FindAsync(ticketId);
 
-            _context.EscalationRequests.Add(escalationRequest);
+            var result = ticket!.RequestEscalation("Reason", requestedByUserId, proposedRecipientUserId);
+
             await _context.SaveChangesAsync();
 
-            return escalationRequest;
+            return result.Value;
         }
 
         [Fact]

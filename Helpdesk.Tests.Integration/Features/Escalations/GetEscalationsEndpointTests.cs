@@ -83,7 +83,7 @@ namespace Helpdesk.Tests.Integration.Features.Escalations
         private async Task<EscalationRequest> CreateEscalationRequestAsync(
             Guid ticketId,
             Guid requesterId,
-            Guid? proposedRecipientId = null,
+            Guid? proposedRecipientUserId = null,
             EscalationRequestStatus status = EscalationRequestStatus.Waiting,
             Guid? responderId = null,
             Guid? newSupportAgentId = null)
@@ -92,18 +92,20 @@ namespace Helpdesk.Tests.Integration.Features.Escalations
 
             var context = scope.ServiceProvider.GetRequiredService<HelpdeskDbContext>();
 
-            var request = new EscalationRequest(
-                "The ticket requires specialist support.",
-                ticketId,
+            var ticket = await context.Tickets.FindAsync(ticketId);
+
+            Result<EscalationRequest> request = ticket!.RequestEscalation(
+                "Escalation Reason.",
                 requesterId,
-                proposedRecipientId);
+                proposedRecipientUserId == null ? null : proposedRecipientUserId);
 
             if (status == EscalationRequestStatus.Accepted)
             {
                 if (!responderId.HasValue || !newSupportAgentId.HasValue)
                     throw new ArgumentException( "An accepted request requires a responder and a new support agent.");
 
-                request.Accept(
+                ticket.AcceptEscalation(
+                    request.Value,
                     responderId.Value,
                     newSupportAgentId.Value,
                     "Escalation accepted.");
@@ -113,15 +115,15 @@ namespace Helpdesk.Tests.Integration.Features.Escalations
                 if (!responderId.HasValue)
                     throw new ArgumentException("A rejected request requires a responder.");
 
-                request.Reject(
+                ticket.RejectEscalation(
+                    request.Value,
                     responderId.Value,
                     "Escalation rejected.");
             }
 
-            context.EscalationRequests.Add(request);
             await context.SaveChangesAsync();
 
-            return request;
+            return request.Value;
         }
 
         private void Authenticate(string token)
