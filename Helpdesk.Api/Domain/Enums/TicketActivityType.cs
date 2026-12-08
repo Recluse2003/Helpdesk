@@ -53,6 +53,16 @@
         /// <summary>
         /// A closed ticket has been reopened.
         /// </summary>
-        Reopened
+        Reopened,
+
+        /// <summary>
+        /// A ticket resolution has been accepted
+        /// </summary>
+        ResolutionAccepted,
+
+        /// <summary>
+        /// A ticket resolution has been rejected
+        /// </summary>
+        ResolutionRejected
     }
 }

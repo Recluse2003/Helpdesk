@@ -101,10 +101,10 @@ namespace Helpdesk.Api.Domain.Entities
         /// <param name="description">The description of the ticket.</param>
         /// <param name="createdById">The unique identifier of the user creating the ticket.</param>
         /// <param name="priority">The initial priority of the ticket, defined by the user. Defaults to Medium.</param>
-        /// <exception cref="DomainException">
-        /// Thrown when the title or description is invalid, the creator identifier is empty, or the supplied values exceed
-        /// their permitted lengths. 
-        /// </exception>
+        /// <returns>
+        /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
+        /// business rule was violated. 
+        /// </returns>
         public static Result<Ticket> Create(string title, string description, Guid createdById, TicketPriority priority = TicketPriority.Medium)
         {
             if (createdById == Guid.Empty)
@@ -155,9 +155,10 @@ namespace Helpdesk.Api.Domain.Entities
         /// Claims the ticket for the specified support agent. 
         /// </summary>
         /// <param name="agentId">The unique identifier of the support agent claiming the ticket.</param>
-        /// <exception cref="DomainException">
-        /// Thrown when the agent details are invalid or the ticket is already assigned.
-        /// </exception>
+        /// <returns>
+        /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
+        /// business rule was violated. 
+        /// </returns>
         /// <remarks>
         /// Used by a support agent to assign this ticket to themself. 
         /// </remarks>
@@ -188,9 +189,10 @@ namespace Helpdesk.Api.Domain.Entities
         /// </summary>
         /// <param name="assignerId">The unique identifier of the user performing the assignment.</param>
         /// <param name="assigneeId">The unique identifier of the support agent being assigned the ticket.</param>
-        /// <exception cref="DomainException">
-        /// Thrown when the supplied user identifiers or display names are invalid.
-        /// </exception>
+        /// <returns>
+        /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
+        /// business rule was violated. 
+        /// </returns>
         /// <remarks>
         /// Used by an administrator to assign/reassign the ticket to a support agent. 
         /// </remarks>
@@ -245,6 +247,10 @@ namespace Helpdesk.Api.Domain.Entities
         /// </summary>
         /// <param name="newPriority">The new priority level.</param>
         /// <param name="userId">The unique identifier of the user making the change.</param>
+        /// <returns>
+        /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
+        /// business rule was violated. 
+        /// </returns>
         public Result ChangePriority(TicketPriority newPriority, Guid userId)
         {
             if (userId == Guid.Empty)
@@ -280,6 +286,10 @@ namespace Helpdesk.Api.Domain.Entities
         /// </summary>
         /// <param name="newStatus">The new status.</param>
         /// <param name="userId">The unique identifier of the user making the change.</param>
+        /// <returns>
+        /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
+        /// business rule was violated. 
+        /// </returns>
         public Result ChangeStatus(TicketStatus newStatus, Guid userId)
         {
             if (Status == newStatus)
@@ -335,14 +345,57 @@ namespace Helpdesk.Api.Domain.Entities
         }
 
         /// <summary>
+        /// Processes the customer's response to a ticket resolution confirmation.
+        /// </summary>
+        /// <param name="isResolved"><see langword="true" /> if customer agrees the ticket issue has been resolved, else
+        /// <see langword="false" />.</param>
+        /// <param name="userId">The unique identifier of the user responding to the resolution.</param>
+        /// <returns>
+        /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
+        /// business rule was violated. 
+        /// </returns>
+        public Result RespondToResolution(bool isResolved, Guid userId)
+        {
+            if (userId == Guid.Empty)
+                throw new ArgumentException("A valid user ID must be specified to respond to a resolution confirmation.", nameof(userId));
+
+            if (CreatedById != userId)
+                return Error.Forbidden("Ticket.NotAuthor", "Only the author of the ticket may respond to a resolution confirmation.");
+
+            if (Status != TicketStatus.Resolved)
+                return Error.Validation("Ticket.NotResolved", "The ticket is not awaiting a resolution confirmation.");
+
+            TicketStatus newStatus = isResolved 
+                ? TicketStatus.Closed 
+                : TicketStatus.Active;
+
+            Status = newStatus;
+            UpdatedAt = DateTime.UtcNow;
+
+            var activityResult = TicketActivity.Create(
+                Id,
+                isResolved
+                    ? TicketActivityType.ResolutionAccepted
+                    : TicketActivityType.ResolutionRejected,
+            userId);
+
+            if (!activityResult.IsSuccess)
+                return activityResult.Error!;
+
+            AddActivity(activityResult.Value);
+
+            return Result.Success();
+        }
+
+        /// <summary>
         /// Adds a public message to the ticket.
         /// </summary>
         /// <param name="content">The content of the message.</param>
         /// <param name="authorId">The unique identifier of the user authoring the message.</param>
-        /// <exception cref="DomainException">
-        /// Thrown when the author identifier is invalid or the author is neither the ticket creator nor its currently
-        /// assigned support agent.
-        /// </exception>
+        /// <returns>
+        /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
+        /// business rule was violated. 
+        /// </returns>
         public Result AddPublicMessage(string content, Guid authorId)
         {
             if (authorId == Guid.Empty)
@@ -371,10 +424,10 @@ namespace Helpdesk.Api.Domain.Entities
         /// <param name="content">The content of the internal note.</param>
         /// <param name="authorId">The unique identifier of the user authoring the note.</param>
         /// <param name="isAdministrator">Whether the author is an administrator.</param>
-        /// <exception cref="DomainException">
-        /// Thrown when the author identifier is invalid or the author is not the currently assigned support 
-        /// agent or an administrator.
-        /// </exception>
+        /// <returns>
+        /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
+        /// business rule was violated. 
+        /// </returns>
         /// <remarks>
         /// Used by support agents and administrators to add internal notes to ticket, not visible to the customer. 
         /// </remarks>
@@ -419,6 +472,7 @@ namespace Helpdesk.Api.Domain.Entities
         /// <returns>
         /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
         /// business rule was violated. 
+        /// </returns>
         public Result<EscalationRequest> RequestEscalation(
             string reason,
             Guid requestedByUserId,

@@ -1,7 +1,10 @@
 ﻿using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
 using Helpdesk.Api.Infrastructure.Persistence;
+using Helpdesk.Api.Infrastructure.Persistence.Models;
 using MediatR;
+using Microsoft.AspNetCore.Identity;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Database;
 
 namespace Helpdesk.Api.Features.Tickets.RespondToResolution
 {
@@ -14,14 +17,23 @@ namespace Helpdesk.Api.Features.Tickets.RespondToResolution
             _context = context;
         }
 
-        public async Task<Result> Handle(RespondToResolutionCommand request, CancellationToken cancellationToken)
+        public async Task<Result> Handle(RespondToResolutionCommand command, CancellationToken cancellationToken)
         {
-            Ticket? ticket = await _context.Tickets.FindAsync(request.TicketId, cancellationToken);
+            Ticket? ticket = await _context.Tickets.FindAsync([command.TicketId], cancellationToken);
 
             if (ticket == null)
                 return Error.NotFound("Ticket.NotFound", "Ticket not found.");
 
-            throw new NotImplementedException();
+            var resolutionResponseResult = ticket.RespondToResolution(
+                command.IsResolved,
+                command.UserId);
+
+            if (!resolutionResponseResult.IsSuccess)
+                return resolutionResponseResult.Error!;
+
+            await _context.SaveChangesAsync(cancellationToken);
+
+            return Result.Success();
         }
     }
 }
