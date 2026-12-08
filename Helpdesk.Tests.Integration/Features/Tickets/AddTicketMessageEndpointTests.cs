@@ -8,12 +8,9 @@ using Helpdesk.Api.Shared.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using System;
-using System.Collections.Generic;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text;
 
 namespace Helpdesk.Tests.Integration.Features.Tickets
 {
@@ -68,13 +65,15 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
 
             var context = scope.ServiceProvider.GetRequiredService<HelpdeskDbContext>();
 
-            var ticket = new Ticket(
+            var ticketResult = Ticket.Create(
                 "Test ticket",
                 "A test ticket description.",
                 creator.Id,
                 TicketPriority.Medium);
 
-            ticket.Claim(assignedAgent.Id, assignedAgent.DisplayName);
+            var ticket = ticketResult.Value;
+
+            ticket.Claim(assignedAgent.Id);
 
             context.Tickets.Add(ticket);
 
@@ -178,11 +177,17 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
                 .Include(t => t.Messages)
                 .SingleAsync(t => t.Id == ticket.Id);
 
-            updatedTicket.Messages.Should().ContainSingle();
+            updatedTicket.Messages.Should().HaveCount(2);
 
-            var message = updatedTicket.Messages.Single();
+            // Message created when a ticket is first made
+            updatedTicket.Messages.Should().ContainSingle(m =>
+                m.Content == "A test ticket description." &&
+                m.IsPublic);
 
-            message.IsPublic.Should().BeFalse();
+            // New message
+            updatedTicket.Messages.Should().ContainSingle(m =>
+                m.Content == "Internal troubleshooting details." &&
+                !m.IsPublic);
         }
 
         [Fact]
@@ -225,11 +230,17 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
                 .Include(t => t.Messages)
                 .SingleAsync(t => t.Id == ticket.Id);
 
-            updatedTicket.Messages.Should().ContainSingle();
+            updatedTicket.Messages.Should().HaveCount(2);
 
-            var message = updatedTicket.Messages.Single();
+            // Message created when a ticket is first made
+            updatedTicket.Messages.Should().ContainSingle(m =>
+                m.Content == "A test ticket description." &&
+                m.IsPublic);
 
-            message.IsPublic.Should().BeFalse();
+            // Internal note
+            updatedTicket.Messages.Should().ContainSingle(m =>
+                m.Content == "Administrator internal note." &&
+                !m.IsPublic);
         }
 
         [Fact]
@@ -268,11 +279,17 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
                 .Include(t => t.Messages)
                 .SingleAsync(t => t.Id == ticket.Id);
 
-            updatedTicket.Messages.Should().ContainSingle();
+            updatedTicket.Messages.Should().HaveCount(2);
 
-            var message = updatedTicket.Messages.Single();
+            // Message created when a ticket is first made
+            updatedTicket.Messages.Should().ContainSingle(m =>
+                m.Content == "A test ticket description." &&
+                m.IsPublic);
 
-            message.IsPublic.Should().BeTrue();
+            // New message
+            updatedTicket.Messages.Should().ContainSingle(m =>
+                m.Content == "I have more information about my issue." &&
+                m.IsPublic);
         }
 
         [Fact]

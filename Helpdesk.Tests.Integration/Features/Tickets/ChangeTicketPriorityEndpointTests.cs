@@ -12,7 +12,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
-namespace Helpdesk.Tests.Integration.Features.Tickets.ChangeTicketPriority
+namespace Helpdesk.Tests.Integration.Features.Tickets
 {
     public class ChangeTicketPriorityEndpointTests : IntegrationTestBase
     {
@@ -61,20 +61,19 @@ namespace Helpdesk.Tests.Integration.Features.Tickets.ChangeTicketPriority
 
         private async Task<Ticket> CreateTicketAsync(Guid creatorId, Guid? assignedAgentId = null, bool closed = false)
         {
-            var ticket = new Ticket(
+            var ticketResult = Ticket.Create(
                 "Test ticket",
                 "Test ticket description.",
                 creatorId,
                 TicketPriority.Low);
 
+            var ticket = ticketResult.Value;
+
             if (assignedAgentId.HasValue)
-                ticket.Claim(assignedAgentId.Value, "Test Agent");
+                ticket.Claim(assignedAgentId.Value);
 
             if (closed)
-            {
-                ticket.Resolve();
-                ticket.Close();
-            }
+                ticket.ChangeStatus(TicketStatus.Closed, assignedAgentId!.Value);
 
             using var scope = Factory.Services.CreateScope();
 

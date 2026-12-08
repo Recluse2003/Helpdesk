@@ -52,7 +52,7 @@ namespace Helpdesk.Api.Features.Tickets.ClaimTicket
                 return Error.Forbidden("Ticket.TicketClaimForbidden", "You must be a support agent to claim tickets.");
 
             // Verifies the ticket exists.
-            Ticket? ticket = await _context.Tickets.FindAsync(command.TicketId, cancellationToken);
+            Ticket? ticket = await _context.Tickets.FindAsync([command.TicketId], cancellationToken);
 
             if (ticket == null)
                 return Error.NotFound("Ticket.NotFound", "Ticket not found.");

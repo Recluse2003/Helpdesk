@@ -1,17 +1,14 @@
 ﻿using FluentAssertions;
 using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
-using Helpdesk.Api.Domain.Enums;
 using Helpdesk.Api.Infrastructure.Persistence;
 using Helpdesk.Api.Infrastructure.Persistence.Models;
 using Helpdesk.Api.Shared.Interfaces;
 using Microsoft.AspNetCore.Identity;
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 
 namespace Helpdesk.Tests.Integration.Features.Tickets
 {
@@ -66,10 +63,12 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
 
             var context = scope.ServiceProvider.GetRequiredService<HelpdeskDbContext>();
 
-            var ticket = new Ticket(
+            var ticketResult = Ticket.Create(
                 "Test ticket",
                 "A test ticket description.",
                 createdByUserId);
+
+            var ticket = ticketResult.Value;
 
             context.Tickets.Add(ticket);
 
@@ -91,7 +90,7 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
         }
 
         [Fact]
-        public async Task RequestEscalation_WhenUserIsNotAuthenticated_ReturnsUnauthorized()
+        public async Task ClaimTicket_WhenUserIsNotAuthenticated_ReturnsUnauthorized()
         {
             // Arrange
             Client.DefaultRequestHeaders.Authorization = null;
@@ -104,7 +103,7 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
         }
 
         [Fact]
-        public async Task RequestEscalation_WhenUserIsNotSupportAgent_ReturnsForbidden()
+        public async Task ClaimTicket_WhenUserIsNotSupportAgent_ReturnsForbidden()
         {
             // Arrange
             var customer = await CreateUserAsync(
@@ -122,7 +121,7 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
         }
 
         [Fact]
-        public async Task RequestEscalation_WhenTicketDoesNotExist_ReturnsNotFound()
+        public async Task ClaimTicket_WhenTicketDoesNotExist_ReturnsNotFound()
         {
             // Arrange
             var supportAgent = await CreateUserAsync(
@@ -140,7 +139,7 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
         }
 
         [Fact]
-        public async Task RequestEscalation_WhenRequestIsValid_ReturnsSuccessAndTicketIsClaimed()
+        public async Task ClaimTicket_WhenRequestIsValid_ReturnsSuccessAndTicketIsClaimed()
         {
             // Arrange
             var customer = await CreateUserAsync(

@@ -66,14 +66,16 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
 
             var context = scope.ServiceProvider.GetRequiredService<HelpdeskDbContext>();
 
-            var ticket = new Ticket(
+            var ticketResult = Ticket.Create(
                 ticketTitle != null ? ticketTitle : "Ticket title",
                 "Ticket description",
                 creatorId,
                 TicketPriority.Medium);
 
+            var ticket = ticketResult.Value;
+
             if (agentId.HasValue)
-                ticket.Claim((Guid)agentId, "User Id");
+                ticket.Claim((Guid)agentId);
 
             context.Tickets.Add(ticket);
 

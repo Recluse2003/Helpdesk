@@ -8,6 +8,7 @@ using Helpdesk.Api.Infrastructure.Persistence.Models;
 using Helpdesk.Api.Shared.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -64,11 +65,13 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
 
             var context = scope.ServiceProvider.GetRequiredService<HelpdeskDbContext>();
 
-            var ticket = new Ticket(
+            var ticketResult = Ticket.Create(
                 "Test ticket",
                 "A test ticket description.",
                 creatorId,
                 TicketPriority.Medium);
+
+            var ticket = ticketResult.Value;
 
             context.Tickets.Add(ticket);
 
@@ -226,7 +229,12 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
             // Assert
             response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-            var result = await response.Content.ReadFromJsonAsync<TicketDetailsDto>();
+            var jsonOptions = Factory.Services
+                .GetRequiredService<IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions>>()
+                .Value.SerializerOptions;
+
+            var result = await response.Content.ReadFromJsonAsync<TicketDetailsDto>(
+                jsonOptions);
 
             result.Should().NotBeNull();
             result!.Id.Should().Be(ticket.Id);

@@ -64,14 +64,16 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
             TicketPriority priority = TicketPriority.Medium,
             Guid? assignedAgentId = null)
         {
-            var ticket = new Ticket(
+            var ticketResult = Ticket.Create(
                 title,
                 "Test ticket description.",
                 customerId,
                 priority);
 
+            var ticket = ticketResult.Value;
+
             if (assignedAgentId.HasValue)
-                ticket.Claim(assignedAgentId.Value, "Test Agent");
+                ticket.Claim(assignedAgentId.Value);
 
             using var scope = Factory.Services.CreateScope();
 
@@ -240,9 +242,9 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
 
             item.GetProperty("createdByDisplayName").GetString().Should().Be("Customer");
 
-            item.GetProperty("assigneeDisplayName").GetString().Should().Be("Support Agent");
+            item.GetProperty("assignedAgentDisplayName").GetString().Should().Be("Support Agent");
 
-            item.GetProperty("priority").GetInt32().Should().Be((int)TicketPriority.High);
+            item.GetProperty("priority").GetString().Should().Be("High");
         }
 
         [Fact]
@@ -274,9 +276,9 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
 
             var item = json.RootElement.GetProperty("items")[0];
 
-            item.GetProperty("assignedToId").ValueKind.Should().Be(JsonValueKind.Null);
+            item.GetProperty("assignedAgentId").ValueKind.Should().Be(JsonValueKind.Null);
 
-            item.GetProperty("assigneeDisplayName").ValueKind.Should().Be(JsonValueKind.Null);
+            item.GetProperty("assignedAgentDisplayName").ValueKind.Should().Be(JsonValueKind.Null);
         }
 
         [Fact]
@@ -320,7 +322,7 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
         }
 
         [Fact]
-        public async Task GetSupportQueue_WhenFilteringByCustomer_ReturnsMatchingTickets()
+        public async Task GetSupportQueue_WhenFilteringByUnassignedTickets_ReturnsMatchingTickets()
         {
             // Arrange
             var agent = await CreateUserAsync(
@@ -335,15 +337,16 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
                 "Customer Two",
                 RoleNames.Customer);
 
-            await CreateTicketAsync(customer1.Id, "Customer One ticket");
+            await CreateTicketAsync(customer1.Id, "Customer One ticket", assignedAgentId: agent.Id);
             await CreateTicketAsync(customer2.Id, "Customer Two ticket");
+
 
             var token = await GenerateAccessTokenAsync(agent);
             Authenticate(token);
 
             // Act
             var response = await GetSupportQueueAsync(
-                $"?CustomerId={customer1.Id}");
+                $"?unassignedOnly=true");
 
             // Assert
             response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -354,7 +357,8 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
 
             items.GetArrayLength().Should().Be(1);
 
-            items[0].GetProperty("createdById").GetGuid().Should().Be(customer1.Id);
+            items[0].GetProperty("title").GetString().Should().Be("Customer Two ticket");
+            items[0].GetProperty("assignedAgentId").ValueKind.Should().Be(JsonValueKind.Null);
         }
 
         [Fact]

@@ -71,12 +71,14 @@ namespace Helpdesk.Tests.Integration.Features.Escalations
             var creator = await context.Users
                 .FirstAsync(x => x.Id == agentId);
 
-            var ticket = new Ticket(
+            var ticketResult = Ticket.Create(
                 "Test ticket",
                 "A test ticket description.",
                 creator.Id);
 
-            ticket.Claim(agentId, creator.DisplayName);
+            var ticket = ticketResult.Value;
+
+            ticket.Claim(agentId);
 
             context.Tickets.Add(ticket);
 

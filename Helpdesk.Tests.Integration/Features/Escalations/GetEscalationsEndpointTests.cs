@@ -1,7 +1,4 @@
 ﻿
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using FluentAssertions;
 using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
@@ -10,9 +7,14 @@ using Helpdesk.Api.Features.Escalations.GetEscalations;
 using Helpdesk.Api.Infrastructure.Persistence;
 using Helpdesk.Api.Infrastructure.Persistence.Models;
 using Helpdesk.Api.Shared.Interfaces;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace Helpdesk.Tests.Integration.Features.Escalations
 {
@@ -69,10 +71,12 @@ namespace Helpdesk.Tests.Integration.Features.Escalations
 
             var context = scope.ServiceProvider.GetRequiredService<HelpdeskDbContext>();
 
-            var ticket = new Ticket(
-                title,
+            var ticketResult = Ticket.Create(
+                "Test ticket",
                 "A test ticket description.",
                 creatorId);
+
+            var ticket = ticketResult.Value;
 
             context.Tickets.Add(ticket);
             await context.SaveChangesAsync();

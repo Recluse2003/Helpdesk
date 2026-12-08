@@ -45,7 +45,7 @@ namespace Helpdesk.Api.Features.Tickets.ChangeTicketStatus
                 return Error.NotFound("User.NotFound", "User not found.");
 
             // Retrieves the ticket, and verifies it exists and the new status is not same as the current one. 
-            Ticket? ticket = await _context.Tickets.FindAsync(command.TicketId);
+            Ticket? ticket = await _context.Tickets.FindAsync([command.TicketId], cancellationToken);
 
             if (ticket == null)
                 return Error.NotFound("Ticket.NotFound", "Ticket not found.");

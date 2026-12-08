@@ -63,15 +63,17 @@ namespace Helpdesk.Tests.Integration.Features.Tickets
 
         private async Task<Ticket> CreateTicketAsync(Guid creatorId, Guid? assignedAgentId = null)
         {
-            var ticket = new Ticket(
+            var ticketResult = Ticket.Create(
                 "Test ticket",
                 "Test ticket description.",
                 creatorId,
                 TicketPriority.Medium);
 
+            var ticket = ticketResult.Value;
+
             if (assignedAgentId.HasValue)
             {
-                ticket.Claim(assignedAgentId.Value, "Previous Agent");
+                ticket.Claim(assignedAgentId.Value);
             }
 
             using var scope = Factory.Services.CreateScope();

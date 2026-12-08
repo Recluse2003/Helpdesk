@@ -40,7 +40,7 @@ namespace Helpdesk.Api.Features.Tickets.ChangeTicketPriority
             // Retrieves the requester, and verifies they are a support agent or administrator.
             ApplicationUser? user = await _userManager.FindByIdAsync(command.UserId.ToString());
 
-            if (user == null)
+            if (user is null)
                 return Error.NotFound("User.NotFound", "User not found.");
 
             bool isSupportAgent = await _userManager.IsInRoleAsync(user, RoleNames.SupportAgent);
@@ -52,15 +52,18 @@ namespace Helpdesk.Api.Features.Tickets.ChangeTicketPriority
 
             // Retrieves the ticket, and verifies it exists, and that the user has permissions to
             // change its priority
-            Ticket? ticket = await _context.Tickets.FindAsync(command.TicketId, cancellationToken);
+            Ticket? ticket = await _context.Tickets.FindAsync([command.TicketId], cancellationToken);
 
-            if (ticket == null)
+            if (ticket is null)
                 return Error.NotFound("Ticket.NotFound", "Ticket not found.");
 
             if (!isAdministrator && ticket.AssignedToId != command.UserId)
                 return Error.Forbidden("Ticket.PriorityChangeForbidden", "You can only change the priority of tickets assigned to you.");
 
-            ticket.ChangePriority(command.NewPriority, command.UserId);
+            var priorityChangeResult = ticket.ChangePriority(command.NewPriority, command.UserId);
+
+            if (!priorityChangeResult.IsSuccess)
+                return priorityChangeResult.Error!;
 
             await _context.SaveChangesAsync(cancellationToken);
 
