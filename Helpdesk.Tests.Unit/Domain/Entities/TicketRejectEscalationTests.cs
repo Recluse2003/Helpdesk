@@ -1,4 +1,5 @@
 ﻿using FluentAssertions;
+using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
 using Helpdesk.Api.Domain.Enums;
 using Helpdesk.Api.Domain.Exceptions;
@@ -15,19 +16,21 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
         {
             var agentId = Guid.NewGuid();
 
-            var ticket = new Ticket(
+            var ticketResult = Ticket.Create(
                 "Ticket title",
                 "Ticket description",
                 Guid.NewGuid());
 
-            ticket.Claim(agentId, "Original Support Agent");
+            var ticket = ticketResult.Value;
 
-            var result = ticket.RequestEscalation(
+            ticket.Claim(agentId);
+
+            var escalationResult = ticket.RequestEscalation(
                 "Escalation reason",
                 agentId,
                 Guid.NewGuid());
 
-            return (ticket, agentId, result.Value);
+            return (ticket, agentId, escalationResult.Value);
         }
 
         [Fact]
@@ -40,12 +43,14 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var previousActivityCount = ticket.Activities.Count;
 
             // Act
-            ticket.RejectEscalation(
+            var result = ticket.RejectEscalation(
                 request,
                 administratorId,
                 "Escalation response reason.");
 
             // Assert
+            result.IsSuccess.Should().BeTrue();
+
             request.Status.Should().Be(EscalationRequestStatus.Rejected);
             request.RespondedByUserId.Should().Be(administratorId);
 
@@ -54,13 +59,15 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
         }
 
         [Fact]
-        public void RejectEscalation_WhenRequestIsNull_ThrowsDomainException()
+        public void RejectEscalation_WhenRequestIsNull_ThrowsArgumentNullException()
         {
             // Arrange
-            var ticket = new Ticket(
+            var ticketResult = Ticket.Create(
                 "Ticket title",
                 "Ticket description",
                 Guid.NewGuid());
+
+            var ticket = ticketResult.Value;
 
             // Act
             var act = () => ticket.RejectEscalation(
@@ -69,32 +76,36 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
                 "Escalation response reason.");
 
             // Assert
-            act.Should().Throw<DomainException>();
+            act.Should().Throw<ArgumentNullException>();
         }
 
         [Fact]
-        public void RejectEscalation_WhenRequestBelongsToAnotherTicket_ThrowsDomainException()
+        public void RejectEscalation_WhenRequestBelongsToAnotherTicket_ReturnsValidationError()
         {
             // Arrange
             var (ticket, _, request) = CreateTicketWithEscalationRequest();
 
-            var otherTicket = new Ticket(
+            var otherTicketResult = Ticket.Create(
                 "Another ticket",
                 "Another description",
                 Guid.NewGuid());
 
+            var otherTicket = otherTicketResult.Value;
+
             // Act
-            var act = () => otherTicket.RejectEscalation(
+            var result = otherTicket.RejectEscalation(
                 request,
                 Guid.NewGuid(),
                 "Escalation response reason.");
 
             // Assert
-            act.Should().Throw<DomainException>();
+            result.IsSuccess.Should().BeFalse();
+            result.Error!.Type.Should().Be(ErrorType.Validation);
+            result.Error.Id.Should().Be("Escalation.WrongTicket");
         }
 
         [Fact]
-        public void RejectEscalation_WhenRequestIsNotWaiting_ThrowsDomainException()
+        public void RejectEscalation_WhenRequestIsNotWaiting_ReturnsConflictError()
         {
             // Arrange
             var (ticket, agentId, request) = CreateTicketWithEscalationRequest();
@@ -105,66 +116,69 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
                 "Already accepted.");
 
             // Act
-            var act = () => ticket.RejectEscalation(
+            var result = ticket.RejectEscalation(
                 request,
                 Guid.NewGuid(),
                 "Rejected.");
 
             // Assert
-            act.Should().Throw<DomainException>();
+            result.IsSuccess.Should().BeFalse();
+            result.Error!.Type.Should().Be(ErrorType.Conflict);
+            result.Error.Id.Should().Be("Escalation.AlreadyResponded");
             ticket.AssignedToId.Should().Be(agentId);
         }
 
         [Fact]
-        public void RejectEscalation_WhenTicketIsClosed_ThrowsDomainException()
+        public void RejectEscalation_WhenTicketIsClosed_ReturnsConflictError()
         {
             // Arrange
             var (ticket, agentId, request) = CreateTicketWithEscalationRequest();
 
-            ticket.Resolve();
-            ticket.Close();
+            ticket.Claim(Guid.NewGuid());
+            ticket.ChangeStatus(TicketStatus.Closed, Guid.NewGuid());
 
             // Act
-            var act = () => ticket.RejectEscalation(
+            var result = ticket.RejectEscalation(
                 request,
                 Guid.NewGuid(),
                 "Escalation response reason.");
 
             // Assert
-            act.Should().Throw<DomainException>();
+            result.IsSuccess.Should().BeFalse();
+            result.Error!.Type.Should().Be(ErrorType.Conflict);
+            result.Error.Id.Should().Be("Ticket.Closed");
             ticket.AssignedToId.Should().Be(agentId);
             request.Status.Should().Be(EscalationRequestStatus.Waiting);
         }
 
         [Fact]
-        public void RejectEscalation_WhenTicketAssignmentHasChanged_ThrowsDomainException()
+        public void RejectEscalation_WhenTicketAssignmentHasChanged_ReturnsConflictError()
         {
             // Arrange
             var (ticket, _, request) = CreateTicketWithEscalationRequest();
 
+            var newAssigneeId = Guid.NewGuid();
+
             ticket.AssignTo(
                 Guid.NewGuid(),
-                "Administrator",
-                Guid.NewGuid(),
-                "Another Agent",
-                "Original Support Agent");
-
-            var currentAssignee = ticket.AssignedToId;
+                newAssigneeId);
 
             // Act
-            var act = () => ticket.RejectEscalation(
+            var result = ticket.RejectEscalation(
                 request,
                 Guid.NewGuid(),
                 "Escalation response reason.");
 
             // Assert
-            act.Should().Throw<DomainException>();
-            ticket.AssignedToId.Should().Be(currentAssignee);
+            result.IsSuccess.Should().BeFalse();
+            result.Error!.Type.Should().Be(ErrorType.Conflict);
+            result.Error.Id.Should().Be("Ticket.Reassigned");
+            ticket.AssignedToId.Should().Be(newAssigneeId);
             request.Status.Should().Be(EscalationRequestStatus.Waiting);
         }
 
         [Fact]
-        public void RejectEscalation_WhenAdministratorIdIsEmpty_ThrowsDomainException()
+        public void RejectEscalation_WhenAdministratorIdIsEmpty_ThrowsArgumentException()
         {
             // Arrange
             var (ticket, _, request) = CreateTicketWithEscalationRequest();
@@ -176,7 +190,8 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
                 "Escalation response reason.");
 
             // Assert
-            act.Should().Throw<DomainException>();
+            act.Should().Throw<ArgumentException>().WithParameterName("administratorId");
+
             request.Status.Should().Be(EscalationRequestStatus.Waiting);
         }
     }

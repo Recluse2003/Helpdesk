@@ -174,7 +174,7 @@ namespace Helpdesk.Api.Domain.Entities
             UpdatedAt = DateTime.UtcNow;
             Status = TicketStatus.Active;
 
-            var activityResult = TicketActivity.Create(Id, TicketActivityType.Created, agentId);
+            var activityResult = TicketActivity.Create(Id, TicketActivityType.Assigned, agentId);
 
             if (!activityResult.IsSuccess)
                 return activityResult.Error!;
@@ -264,9 +264,6 @@ namespace Helpdesk.Api.Domain.Entities
 
             var previousPriority = Priority;
 
-            Priority = newPriority;
-            UpdatedAt = DateTime.UtcNow;
-
             var activityResult = TicketActivity.Create(
                 Id,
                 TicketActivityType.PriorityChanged,
@@ -275,6 +272,9 @@ namespace Helpdesk.Api.Domain.Entities
 
             if (!activityResult.IsSuccess)
                 return activityResult.Error!;
+
+            Priority = newPriority;
+            UpdatedAt = DateTime.UtcNow;
 
             AddActivity(activityResult.Value);
 
@@ -292,6 +292,9 @@ namespace Helpdesk.Api.Domain.Entities
         /// </returns>
         public Result ChangeStatus(TicketStatus newStatus, Guid userId)
         {
+            if (userId == Guid.Empty)
+                throw new ArgumentException("A valid user ID must be specified to change ticket status.", nameof(userId));
+
             if (Status == newStatus)
                 return Error.Validation("Ticket.SameStatus", "The ticket already has the requested status.");
 
@@ -325,9 +328,6 @@ namespace Helpdesk.Api.Domain.Entities
                     "Ticket.InvalidStatusTransition", 
                     $"Cannot change ticket status from '{previousStatus}' to '{newStatus}'.");
 
-            Status = newStatus;
-            UpdatedAt = DateTime.UtcNow;
-
             bool isReopen = previousStatus == TicketStatus.Closed && newStatus == TicketStatus.Active;
 
             var activityResult = TicketActivity.Create(
@@ -338,6 +338,9 @@ namespace Helpdesk.Api.Domain.Entities
 
             if (!activityResult.IsSuccess)
                 return activityResult.Error!;
+
+            Status = newStatus;
+            UpdatedAt = DateTime.UtcNow;
 
             AddActivity(activityResult.Value);
 
@@ -369,9 +372,6 @@ namespace Helpdesk.Api.Domain.Entities
                 ? TicketStatus.Closed 
                 : TicketStatus.Active;
 
-            Status = newStatus;
-            UpdatedAt = DateTime.UtcNow;
-
             var activityResult = TicketActivity.Create(
                 Id,
                 isResolved
@@ -381,6 +381,9 @@ namespace Helpdesk.Api.Domain.Entities
 
             if (!activityResult.IsSuccess)
                 return activityResult.Error!;
+
+            Status = newStatus;
+            UpdatedAt = DateTime.UtcNow;
 
             AddActivity(activityResult.Value);
 
@@ -496,9 +499,6 @@ namespace Helpdesk.Api.Domain.Entities
             if (!createResult.IsSuccess)
                 return createResult.Error!;
 
-            _escalationRequests.Add(createResult.Value);
-            UpdatedAt = DateTime.UtcNow;
-
             var activityResult = TicketActivity.Create(
                 Id,
                 TicketActivityType.EscalationRequested,
@@ -508,7 +508,9 @@ namespace Helpdesk.Api.Domain.Entities
             if (!activityResult.IsSuccess)
                 return activityResult.Error!;
 
+            _escalationRequests.Add(createResult.Value);
             AddActivity(activityResult.Value);
+            UpdatedAt = DateTime.UtcNow;
 
             return createResult.Value;
         }

@@ -48,14 +48,16 @@ namespace Helpdesk.Tests.Unit.Features.Agents.GetAgentDashboard
 
         private async Task<Ticket> CreateTicketAsync(Guid? assignedAgentId = null, string ticketTitle = "Test ticket")
         {
-            var ticket = new Ticket(
+            var ticketResult = Ticket.Create(
                 ticketTitle,
                 "Test ticket description",
                 Guid.NewGuid(),
                 TicketPriority.Medium);
 
+            var ticket = ticketResult.Value;
+
             if (assignedAgentId.HasValue)
-                ticket.Claim(assignedAgentId.Value, "Previous Agent");
+                ticket.Claim(assignedAgentId.Value);
 
             _context.Tickets.Add(ticket);
             await _context.SaveChangesAsync();
@@ -71,14 +73,14 @@ namespace Helpdesk.Tests.Unit.Features.Agents.GetAgentDashboard
             var customer = await CreateUser();
 
             var assignedTicket = await CreateTicketAsync(customer.Id, "Assigned ticket");
-            assignedTicket.Claim(agent.Id, agent.DisplayName);
+            assignedTicket.Claim(agent.Id);
 
             var resolvedTicket = await CreateTicketAsync(customer.Id, "Resolved ticket");
-            resolvedTicket.Claim(agent.Id, agent.DisplayName);
-            resolvedTicket.Resolve();
+            resolvedTicket.Claim(agent.Id);
+            resolvedTicket.ChangeStatus(TicketStatus.Resolved, agent.Id);
 
             var anotherAgentTicket = await CreateTicketAsync(customer.Id, "Another agent ticket");
-            anotherAgentTicket.Claim(Guid.NewGuid(), "Another agent");
+            anotherAgentTicket.Claim(Guid.NewGuid());
 
             await _context.Tickets.AddRangeAsync(
                 assignedTicket,
@@ -107,10 +109,10 @@ namespace Helpdesk.Tests.Unit.Features.Agents.GetAgentDashboard
             var unassignedTicket = await CreateTicketAsync(customer.Id, "Unassigned ticket");
 
             var assignedTicket = await CreateTicketAsync(customer.Id, "Assigned ticket");
-            assignedTicket.Claim(agent.Id, agent.DisplayName);
+            assignedTicket.Claim(agent.Id);
 
             var resolvedTicket = await CreateTicketAsync(customer.Id, "Resolved ticket");
-            resolvedTicket.Resolve();
+            resolvedTicket.ChangeStatus(TicketStatus.Resolved, agent.Id);
 
             await _context.Tickets.AddRangeAsync(
                 unassignedTicket,
@@ -157,16 +159,16 @@ namespace Helpdesk.Tests.Unit.Features.Agents.GetAgentDashboard
             var customer = await CreateUser();
 
             var ownTicket = await CreateTicketAsync(customer.Id, "My ticket");
-            ownTicket.Claim(agent.Id, agent.DisplayName);
+            ownTicket.Claim(agent.Id);
 
             var anotherAgentTicket = await CreateTicketAsync(customer.Id, "Other agent ticket");
-            anotherAgentTicket.Claim(Guid.NewGuid(), "Another agent");
+            anotherAgentTicket.Claim(Guid.NewGuid());
 
             var unassignedTicket = await CreateTicketAsync(customer.Id, "Unassigned ticket");
 
             var resolvedTicket = await CreateTicketAsync(customer.Id, "Resolved ticket");
-            resolvedTicket.Claim(agent.Id, agent.DisplayName);
-            resolvedTicket.Resolve();
+            resolvedTicket.Claim(agent.Id);
+            resolvedTicket.ChangeStatus(TicketStatus.Resolved, agent.Id);
 
             await _context.Tickets.AddRangeAsync(
                 ownTicket,
@@ -195,15 +197,15 @@ namespace Helpdesk.Tests.Unit.Features.Agents.GetAgentDashboard
             var customer = await CreateUser();
 
             var lowPriorityTicket = await CreateTicketAsync(customer.Id, "Low priority");
-            lowPriorityTicket.Claim(agent.Id, agent.DisplayName);
+            lowPriorityTicket.Claim(agent.Id);
             lowPriorityTicket.ChangePriority(TicketPriority.Low, agent.Id);
 
             var highPriorityTicket = await CreateTicketAsync(customer.Id, "High priority");
-            highPriorityTicket.Claim(agent.Id, agent.DisplayName);
+            highPriorityTicket.Claim(agent.Id);
             highPriorityTicket.ChangePriority(TicketPriority.High, agent.Id);
 
             var mediumPriorityTicket = await CreateTicketAsync(customer.Id, "Medium priority");
-            mediumPriorityTicket.Claim(agent.Id, agent.DisplayName);
+            mediumPriorityTicket.Claim(agent.Id);
             mediumPriorityTicket.ChangePriority(TicketPriority.Medium, agent.Id);
 
             await _context.Tickets.AddRangeAsync(
@@ -236,20 +238,22 @@ namespace Helpdesk.Tests.Unit.Features.Agents.GetAgentDashboard
             var customer = await CreateUser();
 
             var ticket = await CreateTicketAsync(customer.Id, "Test ticket");
-            ticket.Claim(agent.Id, agent.DisplayName);
+            ticket.Claim(agent.Id);
 
             await _context.Tickets.AddAsync(ticket);
             await _context.SaveChangesAsync();
 
             // Add six activities belonging to the assigned ticket.
-            var activities = Enumerable.Range(1, 6)
-                .Select(_ => new TicketActivity(
+            var activitiesResults = Enumerable.Range(1, 6)
+                .Select(_ => TicketActivity.Create(
                     ticket.Id,
                     TicketActivityType.StatusChanged,
                     agent.Id))
                 .ToList();
 
-            await _context.TicketActivities.AddRangeAsync(activities);
+            foreach (var activitiesResult in activitiesResults)
+                _context.TicketActivities.Add(activitiesResult.Value);
+
             await _context.SaveChangesAsync();
 
             var query = new GetAgentDashboardQuery(agent.Id);

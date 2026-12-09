@@ -1,4 +1,5 @@
 ﻿using FluentAssertions;
+using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
 using Helpdesk.Api.Domain.Enums;
 using Helpdesk.Api.Domain.Exceptions;
@@ -13,15 +14,69 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             Guid? createdById = null,
             TicketPriority priority = TicketPriority.Medium)
         {
-            return new Ticket(
+            var ticketResult = Ticket.Create(
                 title,
                 description,
                 createdById ?? Guid.NewGuid(),
                 priority);
+
+            ticketResult.IsSuccess.Should().BeTrue();
+
+            return ticketResult.Value;
+        }
+
+        private static void SetTicketStatus(Ticket ticket, TicketStatus targetStatus)
+        {
+            if (ticket.Status == targetStatus)
+                return;
+
+            var transitions = new Dictionary<TicketStatus, TicketStatus[]>
+            {
+                [TicketStatus.Open] =
+                [
+                    TicketStatus.Active,
+                    TicketStatus.Closed
+                ],
+                [TicketStatus.Active] =
+                [
+                    TicketStatus.AwaitingCustomerResponse,
+                    TicketStatus.Resolved,
+                    TicketStatus.Closed
+                ],
+                [TicketStatus.AwaitingCustomerResponse] =
+                [
+                    TicketStatus.Active,
+                    TicketStatus.Resolved,
+                    TicketStatus.Closed
+                ],
+                [TicketStatus.Resolved] =
+                [
+                    TicketStatus.Active,
+                    TicketStatus.Closed
+                ],
+                [TicketStatus.Closed] =
+                [
+                    TicketStatus.Active
+                ]
+            };
+
+            var userId = Guid.NewGuid();
+
+            while (ticket.Status != targetStatus)
+            {
+                var nextStatus = transitions[ticket.Status]
+                    .FirstOrDefault(status =>
+                        status == targetStatus ||
+                        (targetStatus == TicketStatus.Resolved && status == TicketStatus.Active) ||
+                        (targetStatus == TicketStatus.Closed && status == TicketStatus.Active));
+
+                var result = ticket.ChangeStatus(nextStatus, userId);
+                result.IsSuccess.Should().BeTrue();
+            }
         }
 
         [Fact]
-        public void Constructor_WithValidDetails_ShouldCreateTicket()
+        public void Create_WithValidDetails_ShouldCreateTicket()
         {
             // Arrange
             var title = "Ticket title";
@@ -29,9 +84,13 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var createdById = Guid.NewGuid();
 
             // Act
-            var ticket = new Ticket(title, description, createdById);
+            var result = Ticket.Create(title, description, createdById);
 
             // Assert
+            result.IsSuccess.Should().BeTrue();
+
+            var ticket = result.Value;
+
             ticket.Id.Should().NotBeEmpty();
             ticket.Title.Should().Be(title);
             ticket.Description.Should().Be(description);
@@ -41,166 +100,177 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             ticket.AssignedToId.Should().BeNull();
 
             ticket.CreatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
-
             ticket.UpdatedAt.Should().Be(ticket.CreatedAt);
 
-            ticket.Activities.Should().ContainSingle();
-            ticket.Activities.Single().ActivityType.Should().Be(TicketActivityType.Created);
-        }
+            ticket.Activities.Should().ContainSingle()
+                .Which.ActivityType.Should().Be(TicketActivityType.Created);
 
-        [Fact]
-        public void Constructor_WithCustomPriority_ShouldUseSpecifiedPriority()
-        {
-            // Arrange
-            var priority = Enum.GetValues<TicketPriority>().First(x => x != TicketPriority.Medium);
-
-            // Act
-            var ticket = CreateValidTicket(priority: priority);
-
-            // Assert
-            ticket.Priority.Should().Be(priority);
+            // The original description is also the first public message.
+            ticket.Messages.Should().ContainSingle().Which.Content.Should().Be(description);
         }
 
         [Theory]
         [InlineData("")]
         [InlineData(" ")]
         [InlineData("   ")]
-        public void Constructor_WithMissingTitle_ShouldThrowDomainException(string title)
+        public void Create_WithMissingTitle_ReturnsValidationError(string title)
         {
             // Act
-            Action act = () => CreateValidTicket(title: title);
+            var result = Ticket.Create(title, "Ticket description.", Guid.NewGuid());
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("Ticket title is required.");
+            result.IsSuccess.Should().BeFalse();
+            result.Error!.Type.Should().Be(ErrorType.Validation);
+            result.Error.Id.Should().Be("Ticket.TitleRequired");
         }
 
         [Fact]
-        public void Constructor_WithTitleExceeding200Characters_ShouldThrowDomainException()
+        public void Create_WithTitleExceeding200Characters_ReturnsValidationError()
         {
             // Arrange
             var title = new string('a', 201);
 
             // Act
-            Action act = () => CreateValidTicket(title: title);
+            var result = Ticket.Create(title, "Ticket description.", Guid.NewGuid());
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("Ticket title cannot exceed 200 characters.");
+            result.IsSuccess.Should().BeFalse();
+            result.Error!.Type.Should().Be(ErrorType.Validation);
+            result.Error.Id.Should().Be("Ticket.TitleTooLong");
         }
 
         [Theory]
         [InlineData("")]
         [InlineData(" ")]
         [InlineData("   ")]
-        public void Constructor_WithMissingDescription_ShouldThrowDomainException(string description)
+        public void Create_WithMissingDescription_ReturnsValidationError(string description)
         {
             // Act
-            Action act = () => CreateValidTicket(description: description);
+            var result = Ticket.Create("Ticket title", description, Guid.NewGuid());
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("Ticket description is required.");
+            result.IsSuccess.Should().BeFalse();
+            result.Error!.Type.Should().Be(ErrorType.Validation);
+            result.Error.Id.Should().Be("Ticket.DescriptionRequired");
         }
 
         [Fact]
-        public void Constructor_WithDescriptionExceeding5000Characters_ShouldThrowDomainException()
+        public void Create_WithDescriptionExceeding5000Characters_ReturnsValidationError()
         {
             // Arrange
             var description = new string('a', 5001);
 
             // Act
-            Action act = () => CreateValidTicket(description: description);
+            var result = Ticket.Create("Ticket title", description, Guid.NewGuid());
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("Ticket description cannot exceed 5000 characters.");
+            result.IsSuccess.Should().BeFalse();
+            result.Error!.Type.Should().Be(ErrorType.Validation);
+            result.Error.Id.Should().Be("Ticket.DescriptionTooLong");
         }
 
         [Fact]
-        public void Constructor_WithEmptyCreatorId_ShouldThrowDomainException()
+        public void Create_WithEmptyCreatorId_ThrowsArgumentException()
         {
             // Act
-            Action act = () => CreateValidTicket(createdById: Guid.Empty);
+            var act = () => Ticket.Create(
+                "Ticket title",
+                "Ticket description.",
+                Guid.Empty);
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("A ticket must specify a creator.");
+            act.Should().Throw<ArgumentException>().WithParameterName("createdById");
         }
 
         [Fact]
-        public void Constructor_WithValidDetails_ShouldTrimTitleAndDescription()
+        public void Create_WithCustomPriority_UsesSpecifiedPriority()
+        {
+            // Arrange
+            var priority = Enum.GetValues<TicketPriority>()
+                .First(x => x != TicketPriority.Medium);
+
+            // Act
+            var result = Ticket.Create(
+                "Ticket title",
+                "Ticket description.",
+                Guid.NewGuid(),
+                priority);
+
+            // Assert
+            result.IsSuccess.Should().BeTrue();
+            result.Value.Priority.Should().Be(priority);
+        }
+
+        [Fact]
+        public void Create_WithValidDetails_TrimsTitleAndDescription()
         {
             // Act
-            var ticket = CreateValidTicket(
-                title: "  Ticket title  ",
-                description: "  Ticket description  ");
+            var result = Ticket.Create(
+                "  Ticket title  ",
+                "  Ticket description  ",
+                Guid.NewGuid());
 
             // Assert
-            ticket.Title.Should().Be("Ticket title");
-            ticket.Description.Should().Be("Ticket description");
+            result.IsSuccess.Should().BeTrue();
+            result.Value.Title.Should().Be("Ticket title");
+            result.Value.Description.Should().Be("Ticket description");
         }
 
-
-
         [Fact]
-        public void Claim_WithValidDetails_ShouldAssignTicket()
+        public void Claim_WithValidAgentId_AssignsTicket()
         {
             // Arrange
             var ticket = CreateValidTicket();
             var agentId = Guid.NewGuid();
-            var displayName = "Support Agent";
 
             // Act
-            ticket.Claim(agentId, displayName);
+            var result = ticket.Claim(agentId);
 
             // Assert
+            result.IsSuccess.Should().BeTrue();
+
             ticket.AssignedToId.Should().Be(agentId);
+            ticket.Status.Should().Be(TicketStatus.Active);
             ticket.UpdatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
 
             ticket.Activities.Should().ContainSingle(x => x.ActivityType == TicketActivityType.Assigned);
         }
 
         [Fact]
-        public void Claim_WithEmptyAgentId_ShouldThrowDomainException()
+        public void Claim_WithEmptyAgentId_ThrowsArgumentException()
         {
             // Arrange
             var ticket = CreateValidTicket();
 
             // Act
-            Action act = () => ticket.Claim(Guid.Empty, "Support Agent");
+            var act = () => ticket.Claim(Guid.Empty);
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("A valid user ID must be specified to assign the ticket.");
-        }
-
-        [Theory]
-        [InlineData("")]
-        [InlineData(" ")]
-        [InlineData("   ")]
-        public void Claim_WithMissingDisplayName_ShouldThrowDomainException(string displayName)
-        {
-            // Arrange
-            var ticket = CreateValidTicket();
-
-            // Act
-            Action act = () => ticket.Claim(Guid.NewGuid(), displayName);
-
-            // Assert
-            act.Should().Throw<DomainException>().WithMessage("A valid display name must be specified.");
+            act.Should().Throw<ArgumentException>().WithParameterName("agentId");
         }
 
         [Fact]
-        public void Claim_WhenAlreadyAssigned_ShouldThrowDomainException()
+        public void Claim_WhenAlreadyAssigned_ReturnsConflictError()
         {
             // Arrange
             var ticket = CreateValidTicket();
-            ticket.Claim(Guid.NewGuid(), "Agent One");
+            var originalAgentId = Guid.NewGuid();
+
+            ticket.Claim(originalAgentId);
 
             // Act
-            Action act = () => ticket.Claim(Guid.NewGuid(), "Agent Two");
+            var result = ticket.Claim(Guid.NewGuid());
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("This ticket has already been assigned.");
+            result.IsSuccess.Should().BeFalse();
+            result.Error!.Type.Should().Be(ErrorType.Conflict);
+            result.Error.Id.Should().Be("Ticket.AlreadyAssigned");
+
+            ticket.AssignedToId.Should().Be(originalAgentId);
         }
 
         [Fact]
-        public void AssignTo_WhenUnassigned_ShouldAssignTicket()
+        public void AssignTo_WhenUnassigned_AssignsTicket()
         {
             // Arrange
             var ticket = CreateValidTicket();
@@ -208,129 +278,106 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var assigneeId = Guid.NewGuid();
 
             // Act
-            ticket.AssignTo(
-                assignerId,
-                "Administrator",
-                assigneeId,
-                "Support Agent",
-                null);
+            var result = ticket.AssignTo(assignerId, assigneeId);
 
             // Assert
+            result.IsSuccess.Should().BeTrue();
+
             ticket.AssignedToId.Should().Be(assigneeId);
-            ticket.Activities.Should().ContainSingle(x => x.ActivityType == TicketActivityType.Assigned);
+            ticket.Status.Should().Be(TicketStatus.Active);
+
+            ticket.Activities.Should().ContainSingle(
+                x => x.ActivityType == TicketActivityType.Assigned);
         }
 
         [Fact]
-        public void AssignTo_WhenAlreadyAssigned_ShouldReassignTicket()
+        public void AssignTo_WhenAlreadyAssigned_ReassignsTicket()
         {
             // Arrange
             var ticket = CreateValidTicket();
             var oldAssigneeId = Guid.NewGuid();
             var newAssigneeId = Guid.NewGuid();
 
-            ticket.Claim(oldAssigneeId, "Old Agent");
+            ticket.Claim(oldAssigneeId);
 
             // Act
-            ticket.AssignTo(
-                Guid.NewGuid(),
-                "Administrator",
-                newAssigneeId,
-                "New Agent",
-                "Old Agent");
+            var result = ticket.AssignTo(Guid.NewGuid(), newAssigneeId);
 
             // Assert
+            result.IsSuccess.Should().BeTrue();
+
             ticket.AssignedToId.Should().Be(newAssigneeId);
-            ticket.Activities.Should().HaveCount(3);
+
+            ticket.Activities.Should().ContainSingle(
+                x => x.ActivityType == TicketActivityType.Reassigned);
         }
 
         [Fact]
-        public void AssignTo_WhenAlreadyAssignedToSameAgent_ShouldDoNothing()
+        public void AssignTo_WhenAlreadyAssignedToSameAgent_ReturnsValidationError()
         {
             // Arrange
             var ticket = CreateValidTicket();
             var agentId = Guid.NewGuid();
 
-            ticket.Claim(agentId, "Support Agent");
+            ticket.Claim(agentId);
 
             var previousUpdatedAt = ticket.UpdatedAt;
             var previousActivityCount = ticket.Activities.Count;
 
             // Act
-            ticket.AssignTo(
-                Guid.NewGuid(),
-                "Administrator",
-                agentId,
-                "Support Agent",
-                null);
+            var result = ticket.AssignTo(Guid.NewGuid(), agentId);
 
             // Assert
+            result.IsSuccess.Should().BeFalse();
+            result.Error!.Type.Should().Be(ErrorType.Validation);
+            result.Error.Id.Should().Be("Ticket.SameAgentReassignment");
+
             ticket.AssignedToId.Should().Be(agentId);
             ticket.UpdatedAt.Should().Be(previousUpdatedAt);
             ticket.Activities.Should().HaveCount(previousActivityCount);
         }
 
         [Fact]
-        public void AssignTo_WithEmptyAssignerId_ShouldThrowDomainException()
+        public void AssignTo_WithEmptyAssignerId_ThrowsArgumentException()
         {
             // Arrange
             var ticket = CreateValidTicket();
 
             // Act
-            Action act = () => ticket.AssignTo(
-                Guid.Empty, "Administrator",
-                Guid.NewGuid(), "Support Agent", null);
+            var act = () => ticket.AssignTo(Guid.Empty, Guid.NewGuid());
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("A valid user ID must be specified to assign the ticket.");
-        }
-
-        [Theory]
-        [InlineData("")]
-        [InlineData(" ")]
-        public void AssignTo_WithMissingAssignerDisplayName_ShouldThrowDomainException(string displayName)
-        {
-            // Arrange
-            var ticket = CreateValidTicket();
-
-            // Act
-            Action act = () => ticket.AssignTo(
-                Guid.NewGuid(), displayName,
-                Guid.NewGuid(), "Support Agent", null);
-
-            // Assert
-            act.Should().Throw<DomainException>().WithMessage("A valid assigner display name must be specified.");
+            act.Should().Throw<ArgumentException>().WithParameterName("assignerId");
         }
 
         [Fact]
-        public void AssignTo_WithEmptyAssigneeId_ShouldThrowDomainException()
+        public void AssignTo_WithEmptyAssigneeId_ThrowsArgumentException()
         {
             // Arrange
             var ticket = CreateValidTicket();
 
             // Act
-            Action act = () => ticket.AssignTo(
-                Guid.NewGuid(), "Administrator",
-                Guid.Empty, "Support Agent", null);
+            var act = () => ticket.AssignTo(Guid.NewGuid(), Guid.Empty);
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("A valid user ID must be specified to assign the ticket to.");
+            act.Should().Throw<ArgumentException>().WithParameterName("assigneeId");
         }
 
-        [Theory]
-        [InlineData("")]
-        [InlineData(" ")]
-        public void AssignTo_WithMissingAssigneeDisplayName_ShouldThrowDomainException(string displayName)
+        [Fact]
+        public void AssignTo_WhenTicketIsClosed_ReturnsValidationError()
         {
             // Arrange
             var ticket = CreateValidTicket();
+            ticket.ChangeStatus(TicketStatus.Closed, Guid.NewGuid());
 
             // Act
-            Action act = () => ticket.AssignTo(
-                Guid.NewGuid(), "Administrator",
-                Guid.NewGuid(), displayName, null);
+            var result = ticket.AssignTo(Guid.NewGuid(), Guid.NewGuid());
 
             // Assert
-            act.Should().Throw<DomainException>().WithMessage("A valid assignee display name must be specified.");
+            result.IsSuccess.Should().BeFalse();
+            result.Error!.Type.Should().Be(ErrorType.Validation);
+            result.Error.Id.Should().Be("Ticket.Closed");
+            ticket.AssignedToId.Should().BeNull();
         }
 
         [Fact]
@@ -338,7 +385,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
         {
             // Arrange
             var ticket = CreateValidTicket();
-            ticket.Claim(Guid.NewGuid(), "Support Agent");
+            ticket.Claim(Guid.NewGuid());
 
             // Act
             ticket.Unassign();
@@ -362,27 +409,28 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
         }
 
         [Fact]
-        public void ChangePriority_WithDifferentPriority_ShouldUpdatePriority()
+        public void ChangePriority_WithDifferentPriority_UpdatesPriority()
         {
             // Arrange
             var ticket = CreateValidTicket();
             var newPriority = Enum.GetValues<TicketPriority>()
                 .First(x => x != ticket.Priority);
 
-            var agentId = Guid.NewGuid();
-
             // Act
-            ticket.ChangePriority(newPriority, agentId);
+            var result = ticket.ChangePriority(newPriority, Guid.NewGuid());
 
             // Assert
+            result.IsSuccess.Should().BeTrue();
+
             ticket.Priority.Should().Be(newPriority);
             ticket.UpdatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
 
-            ticket.Activities.Should().ContainSingle(x => x.ActivityType == TicketActivityType.PriorityChanged);
+            ticket.Activities.Should().ContainSingle(
+                x => x.ActivityType == TicketActivityType.PriorityChanged);
         }
 
         [Fact]
-        public void ChangePriority_WithSamePriority_ShouldDoNothing()
+        public void ChangePriority_WithSamePriority_ReturnsValidationError()
         {
             // Arrange
             var ticket = CreateValidTicket();
@@ -390,12 +438,249 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var previousActivityCount = ticket.Activities.Count;
 
             // Act
-            ticket.ChangePriority(ticket.Priority, Guid.NewGuid());
+            var result = ticket.ChangePriority(ticket.Priority, Guid.NewGuid());
 
             // Assert
+            result.IsSuccess.Should().BeFalse();
+            result.Error!.Type.Should().Be(ErrorType.Validation);
+            result.Error.Id.Should().Be("Ticket.SamePriority");
+
             ticket.Priority.Should().Be(TicketPriority.Medium);
             ticket.UpdatedAt.Should().Be(previousUpdatedAt);
             ticket.Activities.Should().HaveCount(previousActivityCount);
         }
+
+        [Fact]
+        public void ChangePriority_WithEmptyUserId_ThrowsArgumentException()
+        {
+            // Arrange
+            var ticket = CreateValidTicket();
+
+            // Act
+            var act = () => ticket.ChangePriority(
+                TicketPriority.High,
+                Guid.Empty);
+
+            // Assert
+            act.Should().Throw<ArgumentException>().WithParameterName("userId");
+        }
+
+        [Fact]
+        public void ChangePriority_WhenTicketIsClosed_ReturnsConflictError()
+        {
+            // Arrange
+            var ticket = CreateValidTicket();
+            ticket.ChangeStatus(TicketStatus.Closed, Guid.NewGuid());
+
+            // Act
+            var result = ticket.ChangePriority(TicketPriority.High, Guid.NewGuid());
+
+            // Assert
+            result.IsSuccess.Should().BeFalse();
+            result.Error!.Type.Should().Be(ErrorType.Conflict);
+            result.Error.Id.Should().Be("Ticket.Closed");
+        }
+
+        [Fact]
+        public void ChangeStatus_WhenTransitionIsValid_ShouldUpdateStatusAndAddActivity()
+        {
+            // Arrange
+            var ticket = CreateValidTicket();
+            var userId = Guid.NewGuid();
+            var originalActivityCount = ticket.Activities.Count;
+
+            // Act
+            var result = ticket.ChangeStatus(TicketStatus.Active, userId);
+
+            // Assert
+            result.IsSuccess.Should().BeTrue();
+            ticket.Status.Should().Be(TicketStatus.Active);
+            ticket.UpdatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(2));
+
+            ticket.Activities.Should().HaveCount(originalActivityCount + 1);
+
+            var activity = ticket.Activities.Last();
+            activity.ActivityType.Should().Be(TicketActivityType.StatusChanged);
+            activity.ActorUserId.Should().Be(userId);
+            activity.Details.Should().Be("Open to Active");
+        }
+
+        [Fact]
+        public void ChangeStatus_WhenUserIdIsEmpty_ShouldThrowArgumentException()
+        {
+            // Arrange
+            var ticket = CreateValidTicket();
+
+            // Act
+            var act = () => ticket.ChangeStatus(TicketStatus.Active, Guid.Empty);
+
+            // Assert
+            act.Should().Throw<ArgumentException>().WithParameterName("userId");
+        }
+
+        [Fact]
+        public void ChangeStatus_WhenRequestedStatusIsCurrentStatus_ShouldReturnValidationError()
+        {
+            // Arrange
+            var ticket = CreateValidTicket();
+            var originalUpdatedAt = ticket.UpdatedAt;
+            var originalActivityCount = ticket.Activities.Count;
+
+            // Act
+            var result = ticket.ChangeStatus(TicketStatus.Open, Guid.NewGuid());
+
+            // Assert
+            result.IsSuccess.Should().BeFalse();
+            result.Error.Should().BeEquivalentTo(Error.Validation("Ticket.SameStatus", "The ticket already has the requested status."));
+
+            ticket.Status.Should().Be(TicketStatus.Open);
+            ticket.UpdatedAt.Should().Be(originalUpdatedAt);
+            ticket.Activities.Should().HaveCount(originalActivityCount);
+        }
+
+        [Theory]
+        [InlineData(TicketStatus.Open, TicketStatus.Resolved)]
+        [InlineData(TicketStatus.Open, TicketStatus.Active)] // If Open -> Active is not permitted
+        [InlineData(TicketStatus.Closed, TicketStatus.Resolved)]
+        [InlineData(TicketStatus.Resolved, TicketStatus.AwaitingCustomerResponse)]
+        public void ChangeStatus_WhenTransitionIsInvalid_ShouldReturnValidationError(
+            TicketStatus currentStatus,
+            TicketStatus newStatus)
+        {
+            // Arrange
+            var ticket = CreateValidTicket();
+            SetTicketStatus(ticket, currentStatus);
+
+            var originalUpdatedAt = ticket.UpdatedAt;
+            var originalActivityCount = ticket.Activities.Count;
+
+            // Act
+            var result = ticket.ChangeStatus(newStatus, Guid.NewGuid());
+
+            // Assert
+            result.IsSuccess.Should().BeFalse();
+            result.Error.Should().BeEquivalentTo(
+                Error.Validation(
+                    "Ticket.InvalidStatusTransition",
+                    $"Cannot change ticket status from '{currentStatus}' to '{newStatus}'."));
+
+            ticket.Status.Should().Be(currentStatus);
+            ticket.UpdatedAt.Should().Be(originalUpdatedAt);
+            ticket.Activities.Should().HaveCount(originalActivityCount);
+        }
+
+        [Fact]
+        public void ChangeStatus_WhenReopeningClosedTicket_ShouldAddReopenedActivity()
+        {
+            // Arrange
+            var ticket = CreateValidTicket();
+            SetTicketStatus(ticket, TicketStatus.Closed);
+
+            var userId = Guid.NewGuid();
+            var originalActivityCount = ticket.Activities.Count;
+
+            // Act
+            var result = ticket.ChangeStatus(TicketStatus.Active, userId);
+
+            // Assert
+            result.IsSuccess.Should().BeTrue();
+            ticket.Status.Should().Be(TicketStatus.Active);
+            ticket.Activities.Should().HaveCount(originalActivityCount + 1);
+
+            var activity = ticket.Activities.Last();
+            activity.ActivityType.Should().Be(TicketActivityType.Reopened);
+            activity.ActorUserId.Should().Be(userId);
+            activity.Details.Should().BeNull();
+        }
+
+
+        [Theory]
+        [InlineData(true, TicketStatus.Closed, TicketActivityType.ResolutionAccepted)]
+        [InlineData(false, TicketStatus.Active, TicketActivityType.ResolutionRejected)]
+        public void RespondToResolution_WhenCalledByAuthor_ShouldUpdateStatusAndAddActivity(
+            bool isResolved,
+            TicketStatus expectedStatus,
+            TicketActivityType expectedActivityType)
+        {
+            // Arrange
+            var ticket = CreateValidTicket();
+            SetTicketStatus(ticket, TicketStatus.Resolved);
+
+            var userId = ticket.CreatedById;
+            var originalActivityCount = ticket.Activities.Count;
+
+            // Act
+            var result = ticket.RespondToResolution(isResolved, userId);
+
+            // Assert
+            result.IsSuccess.Should().BeTrue();
+            ticket.Status.Should().Be(expectedStatus);
+            ticket.UpdatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(2));
+
+            ticket.Activities.Should().HaveCount(originalActivityCount + 1);
+
+            var activity = ticket.Activities.Last();
+            activity.ActivityType.Should().Be(expectedActivityType);
+            activity.ActorUserId.Should().Be(userId);
+            activity.Details.Should().BeNull();
+        }
+
+        [Fact]
+        public void RespondToResolution_WhenUserIdIsEmpty_ShouldThrowArgumentException()
+        {
+            // Arrange
+            var ticket = CreateValidTicket();
+            SetTicketStatus(ticket, TicketStatus.Resolved);
+
+            // Act
+            var act = () => ticket.RespondToResolution(true, Guid.Empty);
+
+            // Assert
+            act.Should().Throw<ArgumentException>().WithParameterName("userId");
+        }
+
+        [Fact]
+        public void RespondToResolution_WhenUserIsNotAuthor_ShouldReturnForbiddenError()
+        {
+            // Arrange
+            var ticket = CreateValidTicket();
+            SetTicketStatus(ticket, TicketStatus.Resolved);
+
+            var originalUpdatedAt = ticket.UpdatedAt;
+            var originalActivityCount = ticket.Activities.Count;
+
+            // Act
+            var result = ticket.RespondToResolution(true, Guid.NewGuid());
+
+            // Assert
+            result.IsSuccess.Should().BeFalse();
+            result.Error.Should().BeEquivalentTo(Error.Forbidden("Ticket.NotAuthor","Only the author of the ticket may respond to a resolution confirmation."));
+
+            ticket.Status.Should().Be(TicketStatus.Resolved);
+            ticket.UpdatedAt.Should().Be(originalUpdatedAt);
+            ticket.Activities.Should().HaveCount(originalActivityCount);
+        }
+
+        [Fact]
+        public void RespondToResolution_WhenTicketIsNotResolved_ShouldReturnValidationError()
+        {
+            // Arrange
+            var ticket = CreateValidTicket();
+            var originalUpdatedAt = ticket.UpdatedAt;
+            var originalActivityCount = ticket.Activities.Count;
+
+            // Act
+            var result = ticket.RespondToResolution(true, ticket.CreatedById);
+
+            // Assert
+            result.IsSuccess.Should().BeFalse();
+            result.Error.Should().BeEquivalentTo(Error.Validation("Ticket.NotResolved", "The ticket is not awaiting a resolution confirmation."));
+
+            ticket.Status.Should().Be(TicketStatus.Open);
+            ticket.UpdatedAt.Should().Be(originalUpdatedAt);
+            ticket.Activities.Should().HaveCount(originalActivityCount);
+        }
+        
+
     }
 }

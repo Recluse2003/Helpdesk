@@ -1,6 +1,9 @@
 ﻿using FluentAssertions;
+using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
+using Helpdesk.Api.Domain.Enums;
 using Helpdesk.Api.Domain.Exceptions;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -11,10 +14,12 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
     {
         private static Ticket CreateTicket(Guid? creatorId = null)
         {
-            return new Ticket(
+            var ticketResult = Ticket.Create(
                 "Ticket title",
                 "Ticket description",
                 creatorId ?? Guid.NewGuid());
+
+            return ticketResult.Value;
         }
 
         [Fact]
@@ -26,11 +31,20 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var previousUpdatedAt = ticket.UpdatedAt;
 
             // Act
-            ticket.AddPublicMessage("A message.", creatorId);
+            var result = ticket.AddPublicMessage("A message.", creatorId);
 
             // Assert
-            ticket.Messages.Should().HaveCount(1);
-            ticket.UpdatedAt.Should().BeOnOrAfter(previousUpdatedAt);
+            result.IsSuccess.Should().BeTrue();
+
+            ticket.Messages.Should().HaveCount(2);
+
+            var publicMessage = ticket.Messages
+                .Should()
+                .ContainSingle(m => m.Content == "A message.")
+                .Which;
+
+            publicMessage.IsPublic.Should().BeFalse();
+            publicMessage.AuthorUserId.Should().Be(creatorId);
         }
 
         [Fact]
@@ -41,32 +55,45 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var agentId = Guid.NewGuid();
             var ticket = CreateTicket(creatorId);
 
-            ticket.Claim(agentId, "Support Agent");
+            ticket.Claim(agentId);
 
             // Act
-            ticket.AddPublicMessage("A message.", agentId);
+            var result = ticket.AddPublicMessage("A message.", agentId);
 
             // Assert
-            ticket.Messages.Should().HaveCount(1);
+            result.IsSuccess.Should().BeTrue();
+
+            ticket.Messages.Should().HaveCount(2);
+
+            var publicMessage = ticket.Messages
+                .Should()
+                .ContainSingle(m => m.Content == "A message.")
+                .Which;
+
+            publicMessage.IsPublic.Should().BeFalse();
+            publicMessage.AuthorUserId.Should().Be(agentId);
         }
 
         [Fact]
-        public void AddPublicMessage_WhenCalledByUnrelatedUser_ThrowsDomainException()
+        public void AddPublicMessage_WhenCalledByUnrelatedUser_ReturnForbiddenError()
         {
             // Arrange
             var ticket = CreateTicket();
             var unrelatedUserId = Guid.NewGuid();
 
             // Act
-            var act = () => ticket.AddPublicMessage("A message.", unrelatedUserId);
+            var result = ticket.AddPublicMessage("A message.", unrelatedUserId);
 
             // Assert
-            act.Should().Throw<DomainException>();
-            ticket.Messages.Should().BeEmpty();
+            result.IsSuccess.Should().BeFalse();
+            result.Error!.Type.Should().Be(ErrorType.Forbidden);
+            result.Error.Id.Should().Be("Ticket.PublicMessageForbidden");
+
+            ticket.Messages.Should().HaveCount(1);
         }
 
         [Fact]
-        public void AddPublicMessage_WhenAuthorIdIsEmpty_ThrowsDomainException()
+        public void AddPublicMessage_WhenAuthorIdIsEmpty_ThrowsArgumentException()
         {
             // Arrange
             var ticket = CreateTicket();
@@ -75,8 +102,26 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var act = () => ticket.AddPublicMessage("A message.", Guid.Empty);
 
             // Assert
-            act.Should().Throw<DomainException>();
-            ticket.Messages.Should().BeEmpty();
+            act.Should().Throw<ArgumentException>().WithParameterName("authorId");
+            ticket.Messages.Should().ContainSingle();
+        }
+
+        [Fact]
+        public void AddPublicMessage_TicketIsClosed_ReturnsConflict()
+        {
+            // Arrange
+            var ticket = CreateTicket();
+            var unrelatedUserId = Guid.NewGuid();
+
+            // Act
+            var result = ticket.AddPublicMessage("A message.", unrelatedUserId);
+
+            // Assert
+            result.IsSuccess.Should().BeFalse();
+            result.Error!.Type.Should().Be(ErrorType.Conflict);
+            result.Error.Id.Should().Be("Ticket.Closed");
+
+            ticket.Messages.Should().HaveCount(1);
         }
     }
 }

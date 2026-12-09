@@ -1,5 +1,7 @@
 ﻿using FluentAssertions;
+using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
+using Helpdesk.Api.Domain.Enums;
 using Helpdesk.Api.Domain.Exceptions;
 
 namespace Helpdesk.Tests.Unit.Domain.Entities
@@ -8,10 +10,12 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
     {
         private static Ticket CreateTicket(Guid? creatorId = null)
         {
-            return new Ticket(
+            var ticketResult = Ticket.Create(
                 "Ticket title",
                 "Ticket description",
                 creatorId ?? Guid.NewGuid());
+
+            return ticketResult.Value;
         }
 
         [Fact]
@@ -22,47 +26,51 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var agentId = Guid.NewGuid();
             var ticket = CreateTicket(creatorId);
 
-            ticket.Claim(agentId, "Support Agent");
+            ticket.Claim(agentId);
 
             // Act
-            ticket.AddInternalNote("Internal note.", agentId);
+            var result = ticket.AddInternalNote("Internal note.", agentId);
 
             // Assert
-            ticket.Messages.Should().HaveCount(1);
+            result.IsSuccess.Should().BeTrue();
+            
+            ticket.Messages.Should().HaveCount(2);
+
+            var internalNote = ticket.Messages
+                .Should()
+                .ContainSingle(m => m.Content == "Internal note.")
+                .Which;
+
+            internalNote.IsPublic.Should().BeFalse();
+            internalNote.AuthorUserId.Should().Be(agentId);
         }
 
         [Fact]
-        public void AddInternalNote_WhenCalledByTicketCreator_ThrowsDomainException()
-        {
-            // Arrange
-            var creatorId = Guid.NewGuid();
-            var ticket = CreateTicket(creatorId);
-
-            // Act
-            var act = () => ticket.AddInternalNote("Internal note.", creatorId);
-
-            // Assert
-            act.Should().Throw<DomainException>();
-            ticket.Messages.Should().BeEmpty();
-        }
-
-        [Fact]
-        public void AddInternalNote_WhenCalledByUnassignedAgent_ThrowsDomainException()
+        public void AddInternalNote_WhenCalledByAdmin_AddsNote()
         {
             // Arrange
             var ticket = CreateTicket();
-            var agentId = Guid.NewGuid();
+            var adminId = Guid.NewGuid();
 
             // Act
-            var act = () => ticket.AddInternalNote("Internal note.", agentId);
+            var result = ticket.AddInternalNote("Internal note.", adminId, true);
 
             // Assert
-            act.Should().Throw<DomainException>();
-            ticket.Messages.Should().BeEmpty();
+            result.IsSuccess.Should().BeTrue();
+
+            ticket.Messages.Should().HaveCount(2);
+
+            var internalNote = ticket.Messages
+                .Should()
+                .ContainSingle(m => m.Content == "Internal note.")
+                .Which;
+
+            internalNote.IsPublic.Should().BeFalse();
+            internalNote.AuthorUserId.Should().Be(adminId);
         }
 
         [Fact]
-        public void AddInternalNote_WhenAuthorIdIsEmpty_ThrowsDomainException()
+        public void AddInternalNote_WhenAuthorIdIsEmpty_ThrowsArgumentException()
         {
             // Arrange
             var ticket = CreateTicket();
@@ -71,8 +79,47 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var act = () => ticket.AddInternalNote("Internal note.", Guid.Empty);
 
             // Assert
-            act.Should().Throw<DomainException>();
+            act.Should().Throw<ArgumentException>();
             ticket.Messages.Should().BeEmpty();
+        }
+
+        [Fact]
+        public void AddInternalNote_WhenCalledByUnauthorisedUser_ReturnsForbidden()
+        {
+            // Arrange
+            var creatorId = Guid.NewGuid();
+            var ticket = CreateTicket(creatorId);
+
+            // Act
+            var result = ticket.AddInternalNote("Internal note.", creatorId);
+
+            // Assert
+            result.IsSuccess.Should().BeFalse();
+            result.Error!.Type.Should().Be(ErrorType.Forbidden);
+            result.Error!.Id.Should().Be("Ticket.InternalNoteForbidden");
+
+            ticket.Messages.Should().ContainSingle();
+        }
+
+        [Fact]
+        public void AddInternalNote_TicketIsClosed_ReturnsConflict()
+        {
+            // Arrange
+            var creatorId = Guid.NewGuid();
+            var ticket = CreateTicket(creatorId);
+
+            ticket.Claim(Guid.NewGuid());
+            ticket.ChangeStatus(TicketStatus.Closed, Guid.NewGuid());
+
+            // Act
+            var result = ticket.AddInternalNote("Internal note.", creatorId);
+
+            // Assert
+            result.IsSuccess.Should().BeFalse();
+            result.Error!.Type.Should().Be(ErrorType.Conflict);
+            result.Error!.Id.Should().Be("Ticket.Closed");
+
+            ticket.Messages.Should().ContainSingle();
         }
     }
 }
