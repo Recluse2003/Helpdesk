@@ -59,10 +59,10 @@ namespace Helpdesk.Api.Features.Tickets.ChangeTicketStatus
             bool isAdministrator = await _userManager.IsInRoleAsync(user, RoleNames.Administrator);
 
             if (!isAuthor && !isAssignedAgent && !isAdministrator)
-                return Error.Forbidden("Ticket.StatusChangeForbidden", "You are not authorised to change ticket status.");
+                return Error.Forbidden("Ticket.StatusChangeForbidden", "You are not authorised to perform this status change.");
 
             // Ensures the requested status transition is permitted for the current ticket state and user's role.
-            if (!IsValidStatusTransition(ticket, command.NewStatus, isAuthor, isAssignedAgent, isAdministrator))
+            if (!IsUserAllowedToChangeStatus(ticket, command.NewStatus, isAuthor, isAssignedAgent, isAdministrator))
             {
                 return Error.Validation(
                     "Ticket.InvalidStatusTransition",
@@ -92,7 +92,7 @@ namespace Helpdesk.Api.Features.Tickets.ChangeTicketStatus
         /// <see langword="true"/> if the requested status transition is permitted;
         /// otherwise, <see langword="false"/>.
         /// </returns>
-        private static bool IsValidStatusTransition(
+        private static bool IsUserAllowedToChangeStatus(
             Ticket ticket,
             TicketStatus newStatus,
             bool isAuthor,
