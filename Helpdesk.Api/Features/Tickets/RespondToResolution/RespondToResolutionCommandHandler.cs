@@ -1,10 +1,7 @@
 ﻿using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
 using Helpdesk.Api.Infrastructure.Persistence;
-using Helpdesk.Api.Infrastructure.Persistence.Models;
 using MediatR;
-using Microsoft.AspNetCore.Identity;
-using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Database;
 
 namespace Helpdesk.Api.Features.Tickets.RespondToResolution
 {
