@@ -55,7 +55,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             request.NewSupportAgentId.Should().Be(newAgentId);
 
             ticket.AssignedToId.Should().Be(newAgentId);
-            ticket.Activities.Should().HaveCount(previousActivityCount + 1);
+            ticket.Activities.Should().HaveCount(previousActivityCount + 2);
         }
 
         [Fact]

@@ -65,26 +65,24 @@ public class ChangeTicketPriorityCommandHandlerTests
 
     private async Task<Ticket> CreateTicketAsync(Guid? assignedAgentId = null,  TicketStatus status = TicketStatus.Open)
     {
-        var ticket = new Ticket(
+        var ticketResult = Ticket.Create(
             "Test ticket",
             "Test ticket description.",
             Guid.NewGuid(),
             TicketPriority.Low);
 
-        if (assignedAgentId.HasValue)
-            ticket.Claim(assignedAgentId.Value, "Test Agent");
+        var ticket = ticketResult.Value;
 
-        if (status == TicketStatus.Active)
-            ticket.StartTicket();
+        if (assignedAgentId.HasValue)
+            ticket.Claim(assignedAgentId.Value);
 
         if (status == TicketStatus.Resolved)
         {
-            ticket.Resolve();
+            ticket.ChangeStatus(TicketStatus.Resolved, Guid.NewGuid());
         }
         else if (status == TicketStatus.Closed)
         {
-            ticket.Resolve();
-            ticket.Close();
+            ticket.ChangeStatus(TicketStatus.Closed, Guid.NewGuid());
         }
 
         _context.Tickets.Add(ticket);
@@ -201,7 +199,7 @@ public class ChangeTicketPriorityCommandHandlerTests
 
         // Assert
         result.IsSuccess.Should().BeFalse();
-        result.Error!.Id.Should().Be("Ticket.AlreadyClosed");
+        result.Error!.Id.Should().Be("Ticket.Closed");
 
         var unchangedTicket = await _context.Tickets.FirstAsync(x => x.Id == ticket.Id);
 

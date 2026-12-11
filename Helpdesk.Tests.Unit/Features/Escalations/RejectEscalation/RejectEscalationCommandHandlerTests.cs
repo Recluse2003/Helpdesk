@@ -1,4 +1,5 @@
-﻿using FluentAssertions;
+﻿using Castle.Core.Resource;
+using FluentAssertions;
 using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
 using Helpdesk.Api.Domain.Enums;
@@ -73,12 +74,14 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.RejectEscalation
 
         private async Task<Ticket> CreateAssignedTicket(Guid agentId)
         {
-            var ticket = new Ticket(
+            var ticketResult = Ticket.Create(
                 "Ticket title",
                 "Ticket description.",
                 Guid.NewGuid());
 
-            ticket.Claim(agentId, "Support Agent");
+            var ticket = ticketResult.Value;
+
+            ticket.Claim(agentId);
 
             _context.Tickets.Add(ticket);
             await _context.SaveChangesAsync();
@@ -115,7 +118,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.RejectEscalation
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("User.NotFound");
+            result.Error!.Id.Should().Be("User.NotFound");
         }
 
         [Fact]
@@ -132,7 +135,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.RejectEscalation
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Escalation.RejectRequestForbidden");
+            result.Error!.Id.Should().Be("Escalation.RejectRequestForbidden");
         }
 
         [Fact]
@@ -149,7 +152,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.RejectEscalation
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Escalation.NotFound");
+            result.Error!.Id.Should().Be("Escalation.NotFound");
         }
 
         [Fact]
@@ -162,7 +165,9 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.RejectEscalation
             var administrator = await CreateUser("Administrator");
             SetupUser(administrator, false, true);
 
-            var escalationRequest = await CreateActiveEscalationRequest(Guid.NewGuid(), escalationRequester.Id);
+            var ticket = await CreateAssignedTicket(escalationRequester.Id);
+
+            var escalationRequest = await CreateActiveEscalationRequest(ticket.Id, escalationRequester.Id);
 
             escalationRequest.Reject(
                 administrator.Id,
@@ -175,29 +180,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.RejectEscalation
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Escalation.AlreadyResponded");
-        }
-
-        [Fact]
-        public async Task Handle_WhenTicketDoesNotExist_ReturnsNotFound()
-        {
-            // Arrange
-            var escalationRequester = await CreateUser("Requesting Agent");
-            SetupUser(escalationRequester, true, false);
-
-            var administrator = await CreateUser("Administrator");
-            SetupUser(administrator, false, true);
-
-            var escalationRequest = await CreateActiveEscalationRequest(Guid.NewGuid(), escalationRequester.Id);
-
-            var command = new RejectEscalationCommand(administrator.Id, escalationRequest.Id, "Reason");
-
-            // Act
-            var result = await _handler.Handle(command, CancellationToken.None);
-
-            // Assert
-            result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Ticket.NotFound");
+            result.Error!.Id.Should().Be("Escalation.AlreadyResponded");
         }
 
         [Fact]

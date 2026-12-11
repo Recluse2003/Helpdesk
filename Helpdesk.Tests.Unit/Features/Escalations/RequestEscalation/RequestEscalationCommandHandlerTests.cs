@@ -68,12 +68,14 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.RequestEscalation
 
         private async Task<Ticket> CreateAssignedTicket(Guid agentId)
         {
-            var ticket = new Ticket(
+            var ticketResult = Ticket.Create(
                 "Ticket title",
                 "Ticket description.",
                 Guid.NewGuid());
 
-            ticket.Claim(agentId, "Support Agent");
+            var ticket = ticketResult.Value;
+
+            ticket.Claim(agentId);
 
             _context.Tickets.Add(ticket);
             await _context.SaveChangesAsync();
@@ -100,7 +102,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.RequestEscalation
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("User.NotFound");
+            result.Error!.Id.Should().Be("User.NotFound");
         }
 
         [Fact]
@@ -121,7 +123,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.RequestEscalation
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Ticket.EscalationRequestForbidden");
+            result.Error!.Id.Should().Be("Ticket.EscalationRequestForbidden");
         }
 
         [Fact]
@@ -142,7 +144,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.RequestEscalation
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Ticket.NotFound");
+            result.Error!.Id.Should().Be("Ticket.NotFound");
         }
 
         [Fact]
@@ -165,7 +167,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.RequestEscalation
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Ticket.EscalationRequestForbidden");
+            result.Error!.Id.Should().Be("Ticket.NotAssignedToUser");
         }
 
         [Fact]
@@ -188,7 +190,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.RequestEscalation
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Escalation.SelfAssignmentNotAllowed");
+            result.Error!.Id.Should().Be("Escalation.SelfAssignmentNotAllowed");
         }
 
         [Fact]
@@ -211,7 +213,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.RequestEscalation
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Escalation.ProposedRecipientNotFound");
+            result.Error!.Id.Should().Be("Escalation.ProposedRecipientNotFound");
         }
 
         [Fact]
@@ -237,7 +239,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.RequestEscalation
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Escalation.InvalidProposedRecipient");
+            result.Error!.Id.Should().Be("Escalation.InvalidProposedRecipient");
         }
 
         [Fact]

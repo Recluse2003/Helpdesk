@@ -48,10 +48,12 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.GetEscalations
 
         private async Task<Ticket> CreateTicket(Guid creatorId, string title = "Test Ticket")
         {
-            var ticket = new Ticket(
+            var ticketResult = Ticket.Create(
                 title,
                 "Test ticket description.",
                 creatorId);
+
+            var ticket = ticketResult.Value;
 
             _context.Tickets.Add(ticket);
             await _context.SaveChangesAsync();

@@ -48,14 +48,16 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetSupportQueue
             TicketPriority priority = TicketPriority.Medium,
             Guid? assignedAgentId = null)
         {
-            var ticket = new Ticket(
+            var ticketResult = Ticket.Create(
                 title,
                 "Test ticket description.",
                 customerId,
                 priority);
 
+            var ticket = ticketResult.Value;
+
             if (assignedAgentId.HasValue)
-                ticket.Claim(assignedAgentId.Value, "Test Agent");
+                ticket.Claim(assignedAgentId.Value);
 
             _context.Tickets.Add(ticket);
             await _context.SaveChangesAsync();
@@ -113,7 +115,7 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetSupportQueue
                 customer.Id,
                 "In progress ticket");
 
-            inProgressTicket.StartTicket();
+            inProgressTicket.Claim(agent.Id);
             await _context.SaveChangesAsync();
 
             var query = new GetSupportQueueQuery(Status: TicketStatus.Active);
@@ -251,9 +253,9 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetSupportQueue
 
             await CreateTicketAsync(
                 customer2.Id,
-                "Wrong customer",
+                "Wrong agent",
                 TicketPriority.High,
-                agent.Id);
+                Guid.NewGuid());
 
             var query = new GetSupportQueueQuery(
                 Priority: TicketPriority.High,

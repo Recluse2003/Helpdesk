@@ -75,10 +75,6 @@ namespace Helpdesk.Api.Features.Escalations.AcceptEscalation
             if (ticket == null)
                 return Error.NotFound("Ticket.NotFound", "Ticket not found.");
 
-            // Prevents the new selected support support from being the same as the current assigned agent. 
-            if (ticket.AssignedToId == command.NewSupportAgentId)
-                return Error.Conflict("Escalation.SameAssignee", "The selected support agent must not be the current support agent.");
-
             // Retrieves the new assigned support agent, verifies they exist, and that they have the permissions.
             ApplicationUser? newSupportAgent = await _userManager.FindByIdAsync(command.NewSupportAgentId.ToString());
 

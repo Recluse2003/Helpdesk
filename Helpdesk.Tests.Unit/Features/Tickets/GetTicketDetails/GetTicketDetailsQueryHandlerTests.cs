@@ -46,10 +46,12 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketDetails
 
         private static Ticket CreateTicket(Guid customerId)
         {
-            return new Ticket(
+            var ticket = Ticket.Create(
                 "Test ticket",
                 "Test description",
                 customerId);
+
+            return ticket.Value;
         }
 
         private void SetupUser(ApplicationUser user, bool isCustomer, bool isSupportAgent, bool isAdministrator)
@@ -186,29 +188,29 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketDetails
             ticket.AddPublicMessage("Public customer message", customer.Id);
 
             // Assign the ticket so the agent can add an internal note.
-            ticket.Claim(agent.Id, agent.DisplayName);
+            ticket.Claim(agent.Id);
 
             ticket.AddInternalNote(
                 "Private internal note",
                 agent.Id);
 
             // Add public and private activities.
-            var publicActivity = new TicketActivity(
+            var publicActivityResult = TicketActivity.Create(
                 ticket.Id,
                 TicketActivityType.PriorityChanged,
                 agent.Id,
                 details: "Public activity",
                 isPublic: true);
 
-            var privateActivity = new TicketActivity(
+            var privateActivityResult = TicketActivity.Create(
                 ticket.Id,
                 TicketActivityType.PriorityChanged,
                 agent.Id,
                 details: "Private activity",
                 isPublic: false);
 
-            ticket.AddActivity(publicActivity);
-            ticket.AddActivity(privateActivity);
+            ticket.AddActivity(publicActivityResult.Value);
+            ticket.AddActivity(privateActivityResult.Value);
 
             await _context.Users.AddRangeAsync(customer, agent);
             await _context.Tickets.AddAsync(ticket);
@@ -242,7 +244,7 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketDetails
 
             var ticket = CreateTicket(customer.Id);
 
-            ticket.Claim(agent.Id, agent.DisplayName);
+            ticket.Claim(agent.Id);
 
             ticket.AddPublicMessage(
                 "Public customer message",
@@ -252,22 +254,22 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketDetails
                 "Private internal note",
                 agent.Id);
 
-            var publicActivity = new TicketActivity(
+            var publicActivityResult = TicketActivity.Create(
                 ticket.Id,
                 TicketActivityType.PriorityChanged,
                 agent.Id,
                 details: "Public activity",
                 isPublic: true);
 
-            var privateActivity = new TicketActivity(
+            var privateActivityResult = TicketActivity.Create(
                 ticket.Id,
                 TicketActivityType.PriorityChanged,
                 agent.Id,
                 details: "Private activity",
                 isPublic: false);
 
-            ticket.AddActivity(publicActivity);
-            ticket.AddActivity(privateActivity);
+            ticket.AddActivity(publicActivityResult.Value);
+            ticket.AddActivity(privateActivityResult.Value);
 
             await _context.Users.AddRangeAsync(agent, customer);
             await _context.Tickets.AddAsync(ticket);
@@ -297,6 +299,7 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketDetails
         {
             // Arrange
             var admin = CreateUser();
+
             var customer = CreateUser();
             var ticket = CreateTicket(customer.Id);
 
@@ -306,6 +309,7 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketDetails
             var query = new GetTicketDetailsQuery(admin.Id, ticket.Id);
 
             SetupUser(admin, false, false, true);
+            SetupUser(customer, true, false, false);
 
             // Act
             var result = await _handler.Handle(query, CancellationToken.None);
@@ -322,13 +326,13 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketDetails
             var customer = CreateUser();
             var ticket = CreateTicket(customer.Id);
 
-            var systemActivity = new TicketActivity(
+            var systemActivityResult = TicketActivity.Create(
                 ticket.Id,
                 TicketActivityType.PriorityChanged,
                 null,
                 details: "System-generated activity");
 
-            ticket.AddActivity(systemActivity);
+            ticket.AddActivity(systemActivityResult.Value);
 
             await _context.Users.AddAsync(customer);
             await _context.Tickets.AddAsync(ticket);
@@ -358,13 +362,13 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketDetails
 
             var deletedUserId = Guid.NewGuid();
 
-            var activity = new TicketActivity(
+            var activityResult = TicketActivity.Create(
                 ticket.Id,
                 TicketActivityType.PriorityChanged,
                 deletedUserId,
                 details: "Activity by deleted user");
 
-            ticket.AddActivity(activity);
+            ticket.AddActivity(activityResult.Value);
 
             await _context.Users.AddAsync(customer);
             await _context.Tickets.AddAsync(ticket);
@@ -394,11 +398,13 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketDetails
 
             ticket.AddPublicMessage("First message", customer.Id);
 
-            ticket.AddActivity(new TicketActivity(
+            var activityResult = TicketActivity.Create(
                 ticket.Id,
                 TicketActivityType.PriorityChanged,
                 customer.Id,
-                details: "Second activity"));
+                details: "Second activity");
+
+            ticket.AddActivity(activityResult.Value);
 
             ticket.AddPublicMessage("Third message", customer.Id);
 
@@ -416,7 +422,7 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketDetails
             // Assert
             result.IsSuccess.Should().BeTrue();
 
-            result.Value.Timeline.Select(x => x.CreatedAt).Should().BeInAscendingOrder();
+            result.Value.Timeline.Select(x => x.CreatedAt).Should().BeInDescendingOrder();
         }
     }
 }

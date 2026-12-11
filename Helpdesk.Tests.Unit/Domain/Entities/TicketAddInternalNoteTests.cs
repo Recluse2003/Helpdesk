@@ -3,6 +3,7 @@ using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
 using Helpdesk.Api.Domain.Enums;
 using Helpdesk.Api.Domain.Exceptions;
+using Helpdesk.Api.Features.Tickets.GetSupportQueue;
 
 namespace Helpdesk.Tests.Unit.Domain.Entities
 {
@@ -80,7 +81,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
 
             // Assert
             act.Should().Throw<ArgumentException>();
-            ticket.Messages.Should().BeEmpty();
+            ticket.Messages.Should().ContainSingle(); // Initial ticket message made from creation. 
         }
 
         [Fact]
@@ -106,11 +107,11 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
         {
             // Arrange
             var creatorId = Guid.NewGuid();
-            var ticket = CreateTicket(creatorId);
+            var ticket = CreateTicket(Guid.NewGuid());
 
-            ticket.Claim(Guid.NewGuid());
+            ticket.Claim(creatorId);
             ticket.ChangeStatus(TicketStatus.Closed, Guid.NewGuid());
-
+                
             // Act
             var result = ticket.AddInternalNote("Internal note.", creatorId);
 

@@ -167,6 +167,9 @@ namespace Helpdesk.Api.Domain.Entities
             if (agentId == Guid.Empty)
                 throw new ArgumentException("A valid user ID must be specified to assign the ticket.", nameof(agentId));
 
+            if (Status == TicketStatus.Closed)
+                return Error.Validation("Ticket.Closed", "A closed ticket cannot be assigned.");
+
             if (AssignedToId != null)
                 return Error.Conflict("Ticket.AlreadyAssigned", "This ticket has already been assigned.");
 

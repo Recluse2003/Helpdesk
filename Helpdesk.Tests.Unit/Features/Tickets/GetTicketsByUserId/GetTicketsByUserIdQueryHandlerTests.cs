@@ -41,10 +41,12 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketsByUserId
 
         private static Ticket CreateTicket(Guid customerId, string title)
         {
-            return new Ticket(
+            var ticketResult = Ticket.Create(
                 title,
                 "Test ticket description",
                 customerId);
+
+            return ticketResult.Value;
         }
 
         [Fact]
@@ -129,7 +131,7 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketsByUserId
             var agent = await CreateUser("Support Agent");
 
             var ticket = CreateTicket(customer.Id, "Assigned ticket");
-            ticket.Claim(agent.Id, agent.DisplayName);
+            ticket.Claim(agent.Id);
 
             await _context.Tickets.AddAsync(ticket);
             await _context.SaveChangesAsync();
@@ -467,8 +469,8 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.GetTicketsByUserId
             var otherMatchingTicket = CreateTicket(customer.Id, "Password recovery");
             var unrelatedTicket = CreateTicket(customer.Id, "Printer issue");
 
-            matchingTicket.Resolve();
-            otherMatchingTicket.Resolve();
+            matchingTicket.ChangeStatus(TicketStatus.Resolved, Guid.NewGuid());
+            otherMatchingTicket.ChangeStatus(TicketStatus.Resolved, Guid.NewGuid());
 
             await _context.Tickets.AddRangeAsync(
                 matchingTicket,

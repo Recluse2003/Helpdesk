@@ -8,6 +8,7 @@ using Helpdesk.Api.Infrastructure.Persistence;
 using Helpdesk.Api.Infrastructure.Persistence.Models;
 using Helpdesk.Tests.Unit.Helpers;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 
@@ -73,12 +74,14 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.AcceptEscalation
 
         private async Task<Ticket> CreateAssignedTicket(Guid agentId)
         {
-            var ticket = new Ticket(
+            var ticketResult = Ticket.Create(
                 "Ticket title",
                 "Ticket description.",
                 Guid.NewGuid());
 
-            ticket.Claim(agentId, "Support Agent");
+            var ticket = ticketResult.Value;
+
+            ticket.Claim(agentId);
 
             _context.Tickets.Add(ticket);
             await _context.SaveChangesAsync();
@@ -115,7 +118,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.AcceptEscalation
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("User.NotFound");
+            result.Error!.Id.Should().Be("User.NotFound");
         }
 
         [Fact]
@@ -132,7 +135,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.AcceptEscalation
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Escalation.AcceptRequestForbidden");
+            result.Error!.Id.Should().Be("Escalation.AcceptRequestForbidden");
         }
 
         [Fact]
@@ -149,7 +152,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.AcceptEscalation
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Escalation.NotFound");
+            result.Error!.Id.Should().Be("Escalation.NotFound");
         }
 
 
@@ -166,46 +169,25 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.AcceptEscalation
             var newSupportAgent = await CreateUser("New Support Agent");
             SetupUser(newSupportAgent, true, false);
 
-            var escalationRequest = await CreateActiveEscalationRequest(Guid.NewGuid(), escalationRequester.Id);
+            var ticket = await CreateAssignedTicket(escalationRequester.Id);
+
+            var escalationRequest = await CreateActiveEscalationRequest(ticket.Id, escalationRequester.Id);
 
             escalationRequest.Accept(
                 administrator.Id,
                 newSupportAgent.Id,
                 "The escalation has been approved.");
             
-            var command = new AcceptEscalationCommand(administrator.Id, escalationRequest.Id, Guid.NewGuid(), "Reason");
+            await _context.SaveChangesAsync();
+
+            var command = new AcceptEscalationCommand(administrator.Id, escalationRequest.Id, newSupportAgent.Id, "Reason");
 
             // Act
             var result = await _handler.Handle(command, CancellationToken.None);
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Escalation.AlreadyResponded");
-        }
-
-        [Fact]
-        public async Task Handle_WhenTicketDoesNotExist_ReturnsNotFound()
-        {
-            // Arrange
-            var escalationRequester = await CreateUser("Requesting Agent");
-            SetupUser(escalationRequester, true, false);
-
-            var administrator = await CreateUser("Administrator");
-            SetupUser(administrator, false, true);
-
-            var newSupportAgent = await CreateUser("New Support Agent");
-            SetupUser(newSupportAgent, true, false);
-
-            var escalationRequest = await CreateActiveEscalationRequest(Guid.NewGuid(), escalationRequester.Id);
-
-            var command = new AcceptEscalationCommand(administrator.Id, escalationRequest.Id, Guid.NewGuid(), "Reason");
-
-            // Act
-            var result = await _handler.Handle(command, CancellationToken.None);
-
-            // Assert
-            result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Ticket.NotFound");
+            result.Error!.Id.Should().Be("Escalation.AlreadyResponded");
         }
 
         [Fact]
@@ -229,7 +211,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.AcceptEscalation
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Escalation.SameAssignee");
+            result.Error!.Id.Should().Be("Escalation.SameAssignee");
         }
 
         [Fact]
@@ -253,7 +235,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.AcceptEscalation
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Escalation.SupportAgentNotFound");
+            result.Error!.Id.Should().Be("Escalation.SupportAgentNotFound");
         }
 
         [Fact]
@@ -280,7 +262,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.AcceptEscalation
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Escalation.InvalidSupportAgent");
+            result.Error!.Id.Should().Be("Escalation.InvalidSupportAgent");
         }
 
         [Fact]

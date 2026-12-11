@@ -71,10 +71,12 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.ClaimTicket
 
         private async Task<Ticket> CreateTicket()
         {
-            var ticket = new Ticket(
+            var ticketResult = Ticket.Create(
                 "Ticket title",
                 "Ticket description.",
                 Guid.NewGuid());
+
+            var ticket = ticketResult.Value;
 
             _context.Tickets.Add(ticket);
             await _context.SaveChangesAsync();
@@ -149,7 +151,7 @@ namespace Helpdesk.Tests.Unit.Features.Tickets.ClaimTicket
 
             var ticket = await CreateTicket();
 
-            ticket.Claim(user.Id, user.DisplayName);
+            ticket.Claim(user.Id);
 
             var command = new ClaimTicketCommand(
                 user.Id,

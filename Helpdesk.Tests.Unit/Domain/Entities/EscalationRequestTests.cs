@@ -301,7 +301,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var responseReason = new string('a', 5001);
 
             // Act
-            var result = request.Accept(Guid.NewGuid(), Guid.NewGuid(), null);
+            var result = request.Accept(Guid.NewGuid(), Guid.NewGuid(), responseReason);
 
             // Assert
             result.IsSuccess.Should().BeFalse();

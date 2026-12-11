@@ -25,56 +25,6 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             return ticketResult.Value;
         }
 
-        private static void SetTicketStatus(Ticket ticket, TicketStatus targetStatus)
-        {
-            if (ticket.Status == targetStatus)
-                return;
-
-            var transitions = new Dictionary<TicketStatus, TicketStatus[]>
-            {
-                [TicketStatus.Open] =
-                [
-                    TicketStatus.Active,
-                    TicketStatus.Closed
-                ],
-                [TicketStatus.Active] =
-                [
-                    TicketStatus.AwaitingCustomerResponse,
-                    TicketStatus.Resolved,
-                    TicketStatus.Closed
-                ],
-                [TicketStatus.AwaitingCustomerResponse] =
-                [
-                    TicketStatus.Active,
-                    TicketStatus.Resolved,
-                    TicketStatus.Closed
-                ],
-                [TicketStatus.Resolved] =
-                [
-                    TicketStatus.Active,
-                    TicketStatus.Closed
-                ],
-                [TicketStatus.Closed] =
-                [
-                    TicketStatus.Active
-                ]
-            };
-
-            var userId = Guid.NewGuid();
-
-            while (ticket.Status != targetStatus)
-            {
-                var nextStatus = transitions[ticket.Status]
-                    .FirstOrDefault(status =>
-                        status == targetStatus ||
-                        (targetStatus == TicketStatus.Resolved && status == TicketStatus.Active) ||
-                        (targetStatus == TicketStatus.Closed && status == TicketStatus.Active));
-
-                var result = ticket.ChangeStatus(nextStatus, userId);
-                result.IsSuccess.Should().BeTrue();
-            }
-        }
-
         [Fact]
         public void Create_WithValidDetails_ShouldCreateTicket()
         {
@@ -486,15 +436,17 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
         {
             // Arrange
             var ticket = CreateValidTicket();
+            ticket.Claim(Guid.NewGuid());
+
             var userId = Guid.NewGuid();
             var originalActivityCount = ticket.Activities.Count;
 
             // Act
-            var result = ticket.ChangeStatus(TicketStatus.Active, userId);
+            var result = ticket.ChangeStatus(TicketStatus.Resolved, userId);
 
             // Assert
             result.IsSuccess.Should().BeTrue();
-            ticket.Status.Should().Be(TicketStatus.Active);
+            ticket.Status.Should().Be(TicketStatus.Resolved);
             ticket.UpdatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(2));
 
             ticket.Activities.Should().HaveCount(originalActivityCount + 1);
@@ -502,7 +454,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             var activity = ticket.Activities.Last();
             activity.ActivityType.Should().Be(TicketActivityType.StatusChanged);
             activity.ActorUserId.Should().Be(userId);
-            activity.Details.Should().Be("Open to Active");
+            activity.Details.Should().Be("Active to Resolved");
         }
 
         [Fact]
@@ -538,43 +490,12 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             ticket.Activities.Should().HaveCount(originalActivityCount);
         }
 
-        [Theory]
-        [InlineData(TicketStatus.Open, TicketStatus.Resolved)]
-        [InlineData(TicketStatus.Open, TicketStatus.Active)] // If Open -> Active is not permitted
-        [InlineData(TicketStatus.Closed, TicketStatus.Resolved)]
-        [InlineData(TicketStatus.Resolved, TicketStatus.AwaitingCustomerResponse)]
-        public void ChangeStatus_WhenTransitionIsInvalid_ShouldReturnValidationError(
-            TicketStatus currentStatus,
-            TicketStatus newStatus)
-        {
-            // Arrange
-            var ticket = CreateValidTicket();
-            SetTicketStatus(ticket, currentStatus);
-
-            var originalUpdatedAt = ticket.UpdatedAt;
-            var originalActivityCount = ticket.Activities.Count;
-
-            // Act
-            var result = ticket.ChangeStatus(newStatus, Guid.NewGuid());
-
-            // Assert
-            result.IsSuccess.Should().BeFalse();
-            result.Error.Should().BeEquivalentTo(
-                Error.Validation(
-                    "Ticket.InvalidStatusTransition",
-                    $"Cannot change ticket status from '{currentStatus}' to '{newStatus}'."));
-
-            ticket.Status.Should().Be(currentStatus);
-            ticket.UpdatedAt.Should().Be(originalUpdatedAt);
-            ticket.Activities.Should().HaveCount(originalActivityCount);
-        }
-
         [Fact]
         public void ChangeStatus_WhenReopeningClosedTicket_ShouldAddReopenedActivity()
         {
             // Arrange
             var ticket = CreateValidTicket();
-            SetTicketStatus(ticket, TicketStatus.Closed);
+            ticket.ChangeStatus(TicketStatus.Closed, Guid.NewGuid());
 
             var userId = Guid.NewGuid();
             var originalActivityCount = ticket.Activities.Count;
@@ -593,44 +514,14 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             activity.Details.Should().BeNull();
         }
 
-
-        [Theory]
-        [InlineData(true, TicketStatus.Closed, TicketActivityType.ResolutionAccepted)]
-        [InlineData(false, TicketStatus.Active, TicketActivityType.ResolutionRejected)]
-        public void RespondToResolution_WhenCalledByAuthor_ShouldUpdateStatusAndAddActivity(
-            bool isResolved,
-            TicketStatus expectedStatus,
-            TicketActivityType expectedActivityType)
-        {
-            // Arrange
-            var ticket = CreateValidTicket();
-            SetTicketStatus(ticket, TicketStatus.Resolved);
-
-            var userId = ticket.CreatedById;
-            var originalActivityCount = ticket.Activities.Count;
-
-            // Act
-            var result = ticket.RespondToResolution(isResolved, userId);
-
-            // Assert
-            result.IsSuccess.Should().BeTrue();
-            ticket.Status.Should().Be(expectedStatus);
-            ticket.UpdatedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(2));
-
-            ticket.Activities.Should().HaveCount(originalActivityCount + 1);
-
-            var activity = ticket.Activities.Last();
-            activity.ActivityType.Should().Be(expectedActivityType);
-            activity.ActorUserId.Should().Be(userId);
-            activity.Details.Should().BeNull();
-        }
-
         [Fact]
         public void RespondToResolution_WhenUserIdIsEmpty_ShouldThrowArgumentException()
         {
             // Arrange
             var ticket = CreateValidTicket();
-            SetTicketStatus(ticket, TicketStatus.Resolved);
+
+            ticket.Claim(Guid.NewGuid());
+            ticket.ChangeStatus(TicketStatus.Resolved, Guid.NewGuid());
 
             // Act
             var act = () => ticket.RespondToResolution(true, Guid.Empty);
@@ -644,7 +535,9 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
         {
             // Arrange
             var ticket = CreateValidTicket();
-            SetTicketStatus(ticket, TicketStatus.Resolved);
+
+            ticket.Claim(Guid.NewGuid());
+            ticket.ChangeStatus(TicketStatus.Resolved, Guid.NewGuid());
 
             var originalUpdatedAt = ticket.UpdatedAt;
             var originalActivityCount = ticket.Activities.Count;

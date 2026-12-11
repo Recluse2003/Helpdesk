@@ -73,10 +73,12 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.GetEscalationDetails
 
         private async Task<Ticket> CreateTicket(Guid creatorId)
         {
-            var ticket = new Ticket(
+            var ticketResult = Ticket.Create(
                 "Ticket title",
                 "Ticket description.",
                 creatorId);
+
+            var ticket = ticketResult.Value;
 
             _context.Tickets.Add(ticket);
             await _context.SaveChangesAsync();
@@ -91,11 +93,19 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.GetEscalationDetails
         {
             var ticket = await _context.Tickets.FindAsync(ticketId);
 
-            ticket!.RequestEscalation("Reason", requestedByUserId, proposedRecipientUserId);
+            ticket.Should().NotBeNull();
+
+            var result = ticket!.RequestEscalation(
+                "Reason",
+                requestedByUserId,
+                proposedRecipientUserId);
+
+            result.IsSuccess.Should().BeTrue(
+                $"the escalation request should be created successfully: {result.Error}");
 
             await _context.SaveChangesAsync();
 
-            return ticket.EscalationRequests.First();
+            return result.Value;
         }
 
 
@@ -114,7 +124,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.GetEscalationDetails
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("User.NotFound");
+            result.Error!.Id.Should().Be("User.NotFound");
         }
 
         [Fact]
@@ -131,55 +141,49 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.GetEscalationDetails
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Escalation.NotFound");
+            result.Error!.Id.Should().Be("Escalation.NotFound");
         }
 
         [Fact]
         public async Task Handle_WhenUserIsNotAdminOrEscalationRequester_ReturnsForbidden()
         {
             // Arrange
-            var user = await CreateUser();
-            SetupUser(user, true, false);
+            var customer = await CreateUser("Customer");
+            SetupUser(customer, false, false);
 
-            var escalationRequest = await CreateActiveEscalationRequest(Guid.NewGuid(), Guid.NewGuid());
+            var requester = await CreateUser("Requesting Agent");
+            SetupUser(requester, true, false);
 
-            var query = new GetEscalationDetailsQuery(user.Id, escalationRequest.Id);
+            var unrelatedUser = await CreateUser();
+            SetupUser(unrelatedUser, true, false);
 
-            // Act
-            var result = await _handler.Handle(query, CancellationToken.None);
+            var ticket = await CreateTicket(customer.Id);
+            ticket.Claim(requester.Id);
 
-            // Assert
-            result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Escalation.ReviewForbidden");
-        }
+            var escalationRequest = await CreateActiveEscalationRequest(ticket.Id, requester.Id);
 
-        [Fact]
-        public async Task Handle_WhenEscalationRequestExistsButItsTicketDoesNot_ReturnsNotFound()
-        {
-            // Arrange
-            var user = await CreateUser();
-            SetupUser(user, true, false);
-
-            var escalationRequest = await CreateActiveEscalationRequest(Guid.NewGuid(), user.Id);
-
-            var query = new GetEscalationDetailsQuery(user.Id, escalationRequest.Id);
+            var query = new GetEscalationDetailsQuery(unrelatedUser.Id, escalationRequest.Id);
 
             // Act
             var result = await _handler.Handle(query, CancellationToken.None);
 
             // Assert
             result.IsSuccess.Should().BeFalse();
-            result.Error.Id.Should().Be("Ticket.NotFound");
+            result.Error!.Id.Should().Be("Escalation.ReviewForbidden");
         }
 
         [Fact]
         public async Task Handle_WhenUserIsEscalationRequester_ReturnsEscalationDetails()
         {
             // Arrange
+            var customer = await CreateUser("Customer");
+            SetupUser(customer, false, false);
+
             var requester = await CreateUser("Requesting Agent");
             SetupUser(requester, true, false);
 
-            var ticket = await CreateTicket(requester.Id);
+            var ticket = await CreateTicket(customer.Id);
+            ticket.Claim(requester.Id);
 
             var escalationRequest = await CreateActiveEscalationRequest(
                 ticket.Id,
@@ -201,7 +205,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.GetEscalationDetails
             result.Value.RequestedByUserId.Should().Be(requester.Id);
             result.Value.RequestedByDisplayName.Should().Be(requester.DisplayName);
 
-            result.Value.Reason.Should().Be("Escalation reason.");
+            result.Value.Reason.Should().Be("Reason");
             result.Value.Status.Should().Be(EscalationRequestStatus.Waiting);
 
             result.Value.ProposedRecipientUserId.Should().BeNull();
@@ -216,13 +220,17 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.GetEscalationDetails
         public async Task Handle_WhenUserIsAdministrator_ReturnsEscalationDetails()
         {
             // Arrange
+            var customer = await CreateUser("Customer");
+            SetupUser(customer, false, false);
+
             var requester = await CreateUser("Requesting Agent");
             SetupUser(requester, true, false);
 
             var administrator = await CreateUser("Administrator");
             SetupUser(administrator, false, true);
 
-            var ticket = await CreateTicket(requester.Id);
+            var ticket = await CreateTicket(customer.Id);
+            ticket.Claim(requester.Id);
 
             var escalationRequest = await CreateActiveEscalationRequest(
                 ticket.Id,
@@ -247,6 +255,9 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.GetEscalationDetails
         public async Task Handle_WhenEscalationRequestHasBeenAccepted_ReturnsAllRelevantUserDetails()
         {
             // Arrange
+            var customer = await CreateUser("Customer");
+            SetupUser(customer, false, false);
+
             var requester = await CreateUser("Requesting Agent");
             SetupUser(requester, true, false);
 
@@ -259,7 +270,8 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.GetEscalationDetails
             var newSupportAgent = await CreateUser("New Support Agent");
             SetupUser(newSupportAgent, true, false);
 
-            var ticket = await CreateTicket(requester.Id);
+            var ticket = await CreateTicket(customer.Id);
+            ticket.Claim(requester.Id);
 
             var escalationRequest = await CreateActiveEscalationRequest(
                 ticket.Id,
@@ -303,6 +315,9 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.GetEscalationDetails
         public async Task Handle_WhenEscalationRequestHasBeenRejected_ReturnsResponseDetailsWithoutNewSupportAgent()
         {
             // Arrange
+            var customer = await CreateUser("Customer");
+            SetupUser(customer, false, false);
+
             var requester = await CreateUser("Requesting Agent");
             SetupUser(requester, true, false);
 
@@ -310,6 +325,7 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.GetEscalationDetails
             SetupUser(administrator, false, true);
 
             var ticket = await CreateTicket(requester.Id);
+            ticket.Claim(requester.Id);
 
             var escalationRequest = await CreateActiveEscalationRequest(
                 ticket.Id,

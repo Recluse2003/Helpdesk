@@ -66,14 +66,16 @@ public class AssignTicketCommandHandlerTests
 
     private async Task<Ticket> CreateTicketAsync(Guid? assignedAgentId = null)
     {
-        var ticket = new Ticket(
+        var ticketResult = Ticket.Create(
             "Test ticket",
             "Test ticket description",
             Guid.NewGuid(),
             TicketPriority.Medium);
 
+        var ticket = ticketResult.Value;
+
         if (assignedAgentId.HasValue)
-            ticket.Claim(assignedAgentId.Value, "Previous Agent");
+            ticket.Claim(assignedAgentId.Value);
 
         _context.Tickets.Add(ticket);
         await _context.SaveChangesAsync();

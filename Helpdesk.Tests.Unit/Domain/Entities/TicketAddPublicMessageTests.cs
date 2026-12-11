@@ -2,11 +2,6 @@
 using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
 using Helpdesk.Api.Domain.Enums;
-using Helpdesk.Api.Domain.Exceptions;
-using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Helpdesk.Tests.Unit.Domain.Entities
 {
@@ -43,7 +38,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
                 .ContainSingle(m => m.Content == "A message.")
                 .Which;
 
-            publicMessage.IsPublic.Should().BeFalse();
+            publicMessage.IsPublic.Should().BeTrue();
             publicMessage.AuthorUserId.Should().Be(creatorId);
         }
 
@@ -70,7 +65,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
                 .ContainSingle(m => m.Content == "A message.")
                 .Which;
 
-            publicMessage.IsPublic.Should().BeFalse();
+            publicMessage.IsPublic.Should().BeTrue();
             publicMessage.AuthorUserId.Should().Be(agentId);
         }
 
@@ -110,11 +105,15 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
         public void AddPublicMessage_TicketIsClosed_ReturnsConflict()
         {
             // Arrange
-            var ticket = CreateTicket();
-            var unrelatedUserId = Guid.NewGuid();
+            var creatorId = Guid.NewGuid();
+            var agentId = Guid.NewGuid();
+            var ticket = CreateTicket(creatorId);
+
+            ticket.Claim(agentId);
+            ticket.ChangeStatus(TicketStatus.Closed, Guid.NewGuid());
 
             // Act
-            var result = ticket.AddPublicMessage("A message.", unrelatedUserId);
+            var result = ticket.AddPublicMessage("A message.", agentId);
 
             // Assert
             result.IsSuccess.Should().BeFalse();

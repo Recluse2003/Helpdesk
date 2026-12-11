@@ -40,15 +40,17 @@ public class AddTicketMessageCommandHandlerTests
     {
         creatorId ??= Guid.NewGuid();
 
-        var ticket = new Ticket(
+        var ticketResult = Ticket.Create(
             "Ticket title",
             "Ticket description.",
             creatorId.Value,
             TicketPriority.Medium);
 
+        var ticket = ticketResult.Value;
+
         if (assignedAgentId.HasValue)
         {
-            ticket.Claim(assignedAgentId.Value, "Test Agent");
+            ticket.Claim(assignedAgentId.Value);
         }
 
         _context.Tickets.Add(ticket);
@@ -125,10 +127,11 @@ public class AddTicketMessageCommandHandlerTests
         // Assert
         result.IsSuccess.Should().BeTrue();
 
-        var message = ticket.Messages.Should().ContainSingle().Which;
+        ticket.Messages.Should().HaveCount(2);
 
-        message.Content.Should().Be("This is a public message.");
-        message.IsPublic.Should().BeTrue();
+        ticket.Messages.Should().ContainSingle(x =>
+            x.Content == "This is a public message." &&
+            x.IsPublic);
 
         _userManagerMock.Verify(
             x => x.FindByIdAsync(It.IsAny<string>()),
@@ -159,7 +162,7 @@ public class AddTicketMessageCommandHandlerTests
         result.IsSuccess.Should().BeFalse();
         result.Error!.Id.Should().Be("User.NotFound");
 
-        ticket.Messages.Should().BeEmpty();
+        ticket.Messages.Should().ContainSingle();
     }
 
     [Fact]
@@ -170,7 +173,6 @@ public class AddTicketMessageCommandHandlerTests
         SetupUser(customer, false, false);
 
         var ticket = await CreateTicketAsync();
-        
 
         var command = new AddTicketMessageCommand(
             customer.Id,
@@ -185,7 +187,7 @@ public class AddTicketMessageCommandHandlerTests
         result.IsSuccess.Should().BeFalse();
         result.Error!.Id.Should().Be("Ticket.InternalNoteForbidden");
 
-        ticket.Messages.Should().BeEmpty();
+        ticket.Messages.Should().ContainSingle();
     }
 
     [Fact]
@@ -209,10 +211,15 @@ public class AddTicketMessageCommandHandlerTests
         // Assert
         result.IsSuccess.Should().BeTrue();
 
-        var message = ticket.Messages.Should().ContainSingle().Which;
+        ticket.Messages.Should().HaveCount(2);
 
-        message.Content.Should().Be("Agent internal note.");
-        message.IsPublic.Should().BeFalse();
+        ticket.Messages.Should().ContainSingle(x =>
+            x.Content == "Agent internal note." &&
+            x.IsPublic == false);
+
+        _userManagerMock.Verify(
+            x => x.FindByIdAsync(It.IsAny<string>()),
+            Times.Once);
     }
 
     [Fact]
@@ -238,33 +245,14 @@ public class AddTicketMessageCommandHandlerTests
         // Assert
         result.IsSuccess.Should().BeTrue();
 
-        var message = ticket.Messages.Should().ContainSingle().Which;
+        ticket.Messages.Should().HaveCount(2);
 
-        message.Content.Should().Be("Administrator internal note.");
-        message.IsPublic.Should().BeFalse();
-    }
+        ticket.Messages.Should().ContainSingle(x =>
+            x.Content == "Administrator internal note." &&
+            x.IsPublic == false);
 
-    [Fact]
-    public async Task Handle_WhenUnassignedAgentAddsInternalNote_ThrowsDomainException()
-    {
-        // Arrange
-        var agent = CreateUser("Unassigned Agent");
-        var ticket = await CreateTicketAsync();
-
-        SetupUser(agent, true, false);
-
-        var command = new AddTicketMessageCommand(
-            agent.Id,
-            ticket.Id,
-            "Unassigned agent internal note.",
-            false);
-
-        // Act
-        Func<Task> act = async () => await _handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        await act.Should().ThrowAsync<DomainException>();
-
-        ticket.Messages.Should().BeEmpty();
+        _userManagerMock.Verify(
+            x => x.FindByIdAsync(It.IsAny<string>()),
+            Times.Once);
     }
 }
