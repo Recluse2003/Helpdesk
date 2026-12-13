@@ -29,6 +29,8 @@ export const TicketActivityType = {
   ESCALATION_ACCEPTED: "EscalationAccepted",
   ESCALATION_REJECTED: "EscalationRejected",
   REOPENED: "Reopened",
+  RESOLUTION_ACCEPTED: "ResolutionAccepted",
+  RESOLUTION_REJECTED: "ResolutionRejected",
 };
 
 export type TicketActivityType =

@@ -1,11 +1,11 @@
 import React, { useState } from "react";
-import { useAuth } from "../../context/AuthContext";
 import { useApiFormErrors } from "../../hooks/useApiFormErrors";
 import { AuthFormInput } from "./AuthFormInput/AuthFormInput";
 import { useNavigate, useSearchParams } from "react-router";
 import { Link } from "react-router";
 import { getAuthenticatedUserPath } from "../../utils/authUtils";
 import styles from "./Auth.module.css";
+import { useAuth } from "../../hooks/useAuth";
 
 export default function LoginPage() {
   const { login } = useAuth();

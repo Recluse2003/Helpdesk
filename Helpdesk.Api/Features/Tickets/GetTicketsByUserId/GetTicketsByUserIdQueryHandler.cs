@@ -49,7 +49,7 @@ namespace Helpdesk.Api.Features.Tickets.GetTicketsByUserId
                 {
                     TotalTickets = g.Count(),
                     OpenTickets = g.Count(t => t.Status == TicketStatus.Open),
-                    InProgressTickets = g.Count(t => t.Status == TicketStatus.Active),
+                    ActiveTickets = g.Count(t => t.Status == TicketStatus.Active),
                     AwaitingCustomerResponseTickets = g.Count(t => t.Status == TicketStatus.AwaitingCustomerResponse),
                     ResolvedTickets = g.Count(t => t.Status == TicketStatus.Resolved),
                     ClosedTickets = g.Count(t => t.Status == TicketStatus.Closed)
@@ -59,7 +59,7 @@ namespace Helpdesk.Api.Features.Tickets.GetTicketsByUserId
             var statistics = new TicketStatisticsDto(
                 statisticsData?.TotalTickets ?? 0,
                 statisticsData?.OpenTickets ?? 0,
-                statisticsData?.InProgressTickets ?? 0,
+                statisticsData?.ActiveTickets ?? 0,
                 statisticsData?.AwaitingCustomerResponseTickets ?? 0,
                 statisticsData?.ResolvedTickets ?? 0,
                 statisticsData?.ClosedTickets ?? 0

@@ -1,6 +1,6 @@
-import { useAuth } from "../context/AuthContext";
 import { Outlet, Navigate } from "react-router";
 import { Role } from "../types/authTypes";
+import { useAuth } from "../hooks/useAuth";
 
 interface PrivateRoutesProps {
   allowedRoles: Role[];

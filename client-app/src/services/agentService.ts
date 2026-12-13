@@ -1,9 +1,9 @@
-import { api } from "./axiosInstances";
 import type {
   TicketPriority,
   TicketStatus,
   TicketActivityType,
 } from "../types/ticketTypes";
+import { api } from "./api";
 
 export interface GetAgentDashboardResponse {
   assignedTicketCount: number;

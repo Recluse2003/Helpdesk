@@ -380,7 +380,7 @@ namespace Helpdesk.Api.Domain.Entities
                 isResolved
                     ? TicketActivityType.ResolutionAccepted
                     : TicketActivityType.ResolutionRejected,
-            userId);
+                userId);
 
             if (!activityResult.IsSuccess)
                 return activityResult.Error!;

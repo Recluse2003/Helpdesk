@@ -1,35 +1,12 @@
 import {
-  createContext,
-  useContext,
   useEffect,
   useState,
   type ComponentProps,
   type HTMLAttributes,
   type ReactElement,
 } from "react";
-
-export interface PaginationContextValue {
-  currentPage: number;
-  totalPages: number;
-  onPageChange: (page: number) => void;
-  siblingCount?: number | null;
-}
-
-export const PaginationContext = createContext<PaginationContextValue | null>(
-  null,
-);
-
-export function usePagination(): PaginationContextValue {
-  const context = useContext(PaginationContext);
-
-  if (!context) {
-    throw new Error(
-      "usePagination must be used within a <Pagination> provider",
-    );
-  }
-
-  return context;
-}
+import { PaginationContext } from "../../context/PaginationContext";
+import { usePagination } from "../../hooks/usePagination";
 
 interface PaginationProps extends HTMLAttributes<HTMLDivElement> {
   currentPage: number;

@@ -4,7 +4,7 @@ import type {
   TicketPriority,
   TicketStatus,
 } from "../types/ticketTypes";
-import { api } from "./axiosInstances";
+import { api } from "./api";
 
 export interface AddTicketMessageRequest {
   content: string;
@@ -221,4 +221,12 @@ export async function getMyTickets(
   });
 
   return data;
+}
+
+interface RespondToResolutionRequest {
+  isResolved: boolean,
+}
+
+export async function respondToResolution(ticketId: string, request: RespondToResolutionRequest): Promise<void> {
+  await api.post(`/tickets/${ticketId}/resolution-response`, request);
 }

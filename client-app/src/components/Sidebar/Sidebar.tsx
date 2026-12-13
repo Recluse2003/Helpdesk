@@ -1,5 +1,4 @@
 import { NavLink } from "react-router";
-import { useAuth } from "../../context/AuthContext";
 import { Role } from "../../types/authTypes";
 import {
   Ticket,
@@ -12,6 +11,7 @@ import {
   GitPullRequest,
 } from "lucide-react";
 import styles from "./Sidebar.module.css";
+import { useAuth } from "../../hooks/useAuth";
 
 interface SidebarProps {
   isOpen: boolean;

@@ -8,17 +8,19 @@ import {
   changeTicketStatus,
   claimTicket,
   getTicketDetails,
+  respondToResolution,
   type TicketDetailsResponse,
 } from "../../../services/ticketService";
 import { useApiFormErrors } from "../../../hooks/useApiFormErrors";
 import TicketHeader from "./components/TicketHeader";
 import TicketInfo from "./components/TicketInfo";
 import TicketReplyForm from "./components/TicketReplyForm";
-import { useAuth } from "../../../context/AuthContext";
 import { TicketPriority, TicketStatus } from "../../../types/ticketTypes";
 import { Role } from "../../../types/authTypes";
 import TicketActions from "./components/TicketActions";
 import TicketTimeline from "./components/TicketTimeline";
+import { useAuth } from "../../../hooks/useAuth";
+import TicketResolutionResponse from "./components/TicketResolutionResponse";
 
 export default function TicketDetailsPage() {
   const { ticketId } = useParams<{ ticketId: string }>();
@@ -28,8 +30,9 @@ export default function TicketDetailsPage() {
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  const isCustomer = user?.id === ticketData?.createdById;
-  const isAssignedAgent = user?.id === ticketData?.assignedAgentId;
+  const isCustomer = !!user && user.id === ticketData?.createdById;
+
+  const isAssignedAgent = !!user && user.id === ticketData?.assignedAgentId;
   const isAdministrator = user?.roles.includes(Role.ADMINISTRATOR) ?? false;
   const isSupportAgent = user?.roles.includes(Role.SUPPORT_AGENT) ?? false;
 
@@ -44,7 +47,9 @@ export default function TicketDetailsPage() {
 
   const canChangePriority = isAssignedAgent || isAdministrator;
 
-  const showVisibilitySelector = !isCustomer;
+  const canRespondToResolution = isCustomer && ticketData.status === TicketStatus.RESOLVED;
+
+  const showVisibilitySelector = isSupportAgent || isAdministrator;
 
   const canSendPublic = isCustomer || isAssignedAgent;
 
@@ -75,6 +80,10 @@ export default function TicketDetailsPage() {
         return [TicketStatus.ACTIVE];
       }
 
+      if (ticketData?.status === TicketStatus.OPEN) {
+        return [TicketStatus.CLOSED];
+      }
+
       return [TicketStatus.ACTIVE, TicketStatus.CLOSED].filter(
         (status) => status !== ticketData?.status,
       );
@@ -85,21 +94,18 @@ export default function TicketDetailsPage() {
 
   const {
     generalError,
-    fieldErrors,
     handleApiError,
-    clearFieldError,
     clearAllErrors,
   } = useApiFormErrors();
 
   useEffect(() => {
     if (!ticketId) return;
 
-    setTicketData(undefined);
-
     let cancelled = false;
 
     async function fetchTicketDetails() {
       setIsLoading(true);
+      setTicketData(undefined);
       clearAllErrors();
 
       try {
@@ -144,6 +150,7 @@ export default function TicketDetailsPage() {
       await refreshTicket();
     } catch (err: unknown) {
       handleApiError(err);
+      throw err;
     }
   }
 
@@ -180,8 +187,18 @@ export default function TicketDetailsPage() {
     }
   }
 
-  // TODO: Temporary method to simulate ticket updates. Will be replaced with signalR later to allow
-  // realtime updates between multiple users.
+  async function handleResolutionResponse(isResolved: boolean) {
+    if (!ticketData || !canRespondToResolution) return;
+
+    try {
+      await respondToResolution(ticketData.id, { isResolved });
+      await refreshTicket();
+    } catch (err: unknown) {
+      handleApiError(err);
+    }
+  }
+
+  // TODO: Temporary method to simulate ticket updates. Will be replaced with signalR later to allow realtime updates between multiple users.
   async function refreshTicket() {
     if (!ticketId) return;
 
@@ -194,7 +211,11 @@ export default function TicketDetailsPage() {
   }
 
   if (!ticketData) {
-    return <div>Unable to load ticket.</div>;
+    return (
+      <div>
+        {generalError ?? "Unable to load ticket."}
+      </div>
+    );
   }
 
   return (
@@ -208,7 +229,14 @@ export default function TicketDetailsPage() {
       <div className={styles.content}>
         <div className={styles.conversation}>
           <h2>Timeline</h2>
+
           <TicketTimeline timelineItems={ticketData.timeline} />
+
+          {canRespondToResolution && (
+            <TicketResolutionResponse
+              onRespond={handleResolutionResponse}
+            />
+          )}
 
           <TicketReplyForm
             onSubmit={handleReplySubmit}
@@ -239,9 +267,7 @@ export default function TicketDetailsPage() {
             availableStatuses={availableStatuses}
             disabled={false}
             onClaim={handleClaimTicket}
-            onAssign={function (agentId: string): Promise<void> {
-              throw new Error("Function not implemented.");
-            }}
+            onAssign={handleAssignTicket}
             onStatusChange={handleStatusChange}
             onPriorityChange={handlePriorityChange}
           />

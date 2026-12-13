@@ -23,7 +23,7 @@ import {
 
 export default function MyTicketsPage() {
   const [pageNumber, setPageNumber] = useState<number>(1);
-  const [pageSize, setPageSize] = useState<number>(10);
+  const pageSize = 10;
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(searchTerm);
   const [status, setStatus] = useState<TicketStatus | undefined>(undefined);

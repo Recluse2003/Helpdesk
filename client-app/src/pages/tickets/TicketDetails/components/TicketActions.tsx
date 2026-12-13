@@ -28,7 +28,6 @@ export default function TicketActions({
   availableStatuses,
   disabled,
   onClaim,
-  onAssign,
   onStatusChange,
   onPriorityChange,
 }: TicketActionsProps) {

@@ -49,6 +49,12 @@ export default function getActivityDescription(
     case TicketActivityType.REOPENED:
       return `${actor} has reopened this ticket`;
 
+    case TicketActivityType.RESOLUTION_ACCEPTED: 
+      return `${actor} has accepted the support agent's resolution`;
+
+    case TicketActivityType.RESOLUTION_REJECTED: 
+      return `${actor} has rejected the support agent's resolution`;
+
     default:
       return "Ticket activity recorded";
   }

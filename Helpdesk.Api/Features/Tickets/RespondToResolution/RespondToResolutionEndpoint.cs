@@ -43,8 +43,6 @@ namespace Helpdesk.Api.Features.Tickets.RespondToResolution
 
             return result.ToNoContentResult();
         }
-
-        
     }
 
     public record ResolutionResponseRequest(bool IsResolved);

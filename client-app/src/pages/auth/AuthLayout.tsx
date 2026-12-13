@@ -1,14 +1,14 @@
 import styles from "./Auth.module.css";
 import { Outlet } from "react-router";
-import { useAuth } from "../../context/AuthContext";
 import { Role } from "../../types/authTypes";
 import { Navigate } from "react-router";
+import { useAuth } from "../../hooks/useAuth";
 
 export default function AuthLayout() {
   const { isAuthenticated, isLoading, user } = useAuth();
 
   if (isLoading) {
-    return <div>Checking your session...</div>;
+    return (<div>Checking your session...</div>);
   }
 
   if (isAuthenticated && user) {
