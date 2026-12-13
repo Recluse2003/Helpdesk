@@ -10,9 +10,6 @@ namespace Helpdesk.Api.Features.Agents.GetAgentDashboard
     /// <summary>
     /// Handles incoming queries for retrieving agents' dashboards. 
     /// </summary>
-    /// <remarks>
-    /// 
-    /// </remarks>
     public class GetAgentDashboardQueryHandler : IRequestHandler<GetAgentDashboardQuery, Result<AgentDashboardDto>>
     {
         private readonly HelpdeskDbContext _context;
@@ -22,6 +19,17 @@ namespace Helpdesk.Api.Features.Agents.GetAgentDashboard
             _context = context; 
         }
 
+        /// <summary>
+        /// Processes a get agent dashboard request. 
+        /// </summary>
+        /// <param name="query">Contains the ID of the agent.</param>
+        /// <param name="cancellationToken">A token used to cancel the asynchronous operation.</param>
+        /// <returns>
+        /// A <see cref="Result"/> containing a summary of things related to the specified agent. This includes the current 
+        /// number of tickets assigned to them that haven't been resolved, number of unassigned tickets, number of tickets 
+        /// assigned to the agent awaiting a customer response. Additionally, it also retrieves the tickets currently needing 
+        /// the agent's attention, as well as the most recent activites related to tickets assigned to the agent. 
+        /// </returns>
         public async Task<Result<AgentDashboardDto>> Handle(GetAgentDashboardQuery query, CancellationToken cancellationToken)
         {
             var assignedTicketCount = await _context.Tickets

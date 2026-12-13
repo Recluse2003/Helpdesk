@@ -94,13 +94,14 @@ export default function TicketDetailsPage() {
   useEffect(() => {
     if (!ticketId) return;
 
-    clearAllErrors();
-    setIsLoading(true);
     setTicketData(undefined);
 
     let cancelled = false;
 
     async function fetchTicketDetails() {
+      setIsLoading(true);
+      clearAllErrors();
+
       try {
         const response = await getTicketDetails(ticketId!);
 

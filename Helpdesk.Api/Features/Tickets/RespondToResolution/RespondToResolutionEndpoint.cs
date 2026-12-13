@@ -7,6 +7,9 @@ using System.Security.Claims;
 
 namespace Helpdesk.Api.Features.Tickets.RespondToResolution
 {
+    /// <summary>
+    /// Defines the HTTP endpoint responsible for responding to a ticket's resolution. 
+    /// </summary>
     public class RespondToResolutionEndpoint : IEndpoint
     {
         public void MapEndpoint(IEndpointRouteBuilder app)

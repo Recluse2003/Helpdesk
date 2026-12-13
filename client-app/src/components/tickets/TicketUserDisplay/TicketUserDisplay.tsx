@@ -2,8 +2,9 @@ import { UserRound } from "lucide-react";
 import styles from "./TicketUserDisplay.module.css";
 
 interface TicketUserDisplayProps {
-  displayName: string;
+  displayName: string; 
   imageUrl: string | null;
+  userId?: string | null;
 }
 
 export default function TicketUserDisplay({

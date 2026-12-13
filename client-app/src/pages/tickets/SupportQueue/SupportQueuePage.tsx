@@ -35,7 +35,7 @@ export default function SupportQueuePage() {
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  const { generalError, handleApiError, clearAllErrors } = useApiFormErrors();
+  const { handleApiError, clearAllErrors } = useApiFormErrors();
 
   const handleStatusChange = (value?: TicketStatus) => {
     setStatus(value);
@@ -137,29 +137,33 @@ export default function SupportQueuePage() {
 
       <hr />
 
-      <SupportQueueFilters
-        status={status}
-        priority={priority}
-        searchTerm={searchTerm}
-        assignmentFilter={assignmentFilter}
-        isLoading={isLoading}
-        onStatusChange={handleStatusChange}
-        onPriorityChange={handlePriorityChange}
-        onSearchChange={setSearchTerm}
-        onAssignmentChange={handleAssignmentChange}
-        onClearFilters={handleClearFilters}
-      />
+      {isLoading ? (
+        <div>Loading...</div>
+      ) : (
+        <>
+          <SupportQueueFilters
+          status={status}
+          priority={priority}
+          searchTerm={searchTerm}
+          assignmentFilter={assignmentFilter}
+          onStatusChange={handleStatusChange}
+          onPriorityChange={handlePriorityChange}
+          onSearchChange={setSearchTerm}
+          onAssignmentChange={handleAssignmentChange}
+          onClearFilters={handleClearFilters}
+          />
 
-      <hr />
+          <hr />
 
-      <SupportQueueTable
-        queueTickets={supportQueueData?.items}
-        sortBy={sortBy}
-        sortDescending={sortDescending}
-        isLoading={isLoading}
-        onSortBy={handleSortBy}
-        onSortDescending={handleSortDescending}
-      />
+          <SupportQueueTable
+            queueTickets={supportQueueData?.items}
+            sortBy={sortBy}
+            sortDescending={sortDescending}
+            onSortBy={handleSortBy}
+            onSortDescending={handleSortDescending}
+          />
+        </>
+      )}
     </div>
   );
 }

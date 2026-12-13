@@ -1,4 +1,4 @@
-import { ChevronUp, ChevronDown, ArrowDown, ArrowUp } from "lucide-react";
+import { ChevronUp, ChevronDown } from "lucide-react";
 import {
   TicketSortBy,
   type QueueTicketDto,
@@ -10,7 +10,6 @@ interface SupportQueueTableProps {
   queueTickets: QueueTicketDto[] | undefined;
   sortBy: TicketSortBy;
   sortDescending: boolean;
-  isLoading: boolean;
   onSortBy: (value: TicketSortBy) => void;
   onSortDescending: (value: boolean) => void;
 }
@@ -19,7 +18,6 @@ export default function SupportQueueTable({
   queueTickets,
   sortBy,
   sortDescending,
-  isLoading,
   onSortBy,
   onSortDescending,
 }: SupportQueueTableProps) {

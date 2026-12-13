@@ -9,7 +9,6 @@ interface SupportQueueFiltersProps {
   priority?: TicketPriority;
   searchTerm: string;
   assignmentFilter: AssignmentFilter;
-  isLoading: boolean;
 
   onStatusChange: (value?: TicketStatus) => void;
   onPriorityChange: (value?: TicketPriority) => void;
@@ -29,7 +28,6 @@ export default function SupportQueueFilters({
   priority,
   searchTerm,
   assignmentFilter,
-  isLoading,
   onStatusChange,
   onPriorityChange,
   onSearchChange,
@@ -52,7 +50,6 @@ export default function SupportQueueFilters({
             type="search"
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
-            disabled={isLoading}
             placeholder="Search tickets..."
             aria-label="Search tickets"
           />
@@ -61,7 +58,6 @@ export default function SupportQueueFilters({
             <button
               type="button"
               onClick={() => onSearchChange("")}
-              disabled={isLoading}
               aria-label="Clear search"
             >
               <X size={18} />
@@ -85,7 +81,6 @@ export default function SupportQueueFilters({
                   : (e.target.value as TicketStatus),
               )
             }
-            disabled={isLoading}
             className={styles.filter}
           >
             <option value="">All statuses</option>
@@ -112,7 +107,6 @@ export default function SupportQueueFilters({
                   : (e.target.value as TicketPriority),
               )
             }
-            disabled={isLoading}
             className={styles.filter}
           >
             <option value="">All priorities</option>
@@ -127,7 +121,7 @@ export default function SupportQueueFilters({
       </div>
 
       <div className={styles.assignmentContainer}>
-        <fieldset className={styles.radioGroup} disabled={isLoading}>
+        <fieldset className={styles.radioGroup}>
           <legend className={styles.hidden}>
             Filter tickets by assignment
           </legend>

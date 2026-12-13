@@ -2,6 +2,9 @@
 
 namespace Helpdesk.Api.Features.Tickets.RespondToResolution
 {
+    /// <summary>
+    /// Defines validation rules for responding to a ticket's resolution.
+    /// </summary>
     public class RespondToResolutionCommandValidator : AbstractValidator<RespondToResolutionCommand>
     {
         public RespondToResolutionCommandValidator() 

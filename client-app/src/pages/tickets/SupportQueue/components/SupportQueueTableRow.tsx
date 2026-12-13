@@ -30,6 +30,7 @@ export default function SupportQueueTableRow({
         <TicketUserDisplay
           displayName={queueTicket.createdByDisplayName}
           imageUrl={queueTicket.createdByImageUrl}
+          userId={queueTicket.createdById}
         />
       </td>
 
@@ -38,6 +39,7 @@ export default function SupportQueueTableRow({
           <TicketUserDisplay
             displayName={queueTicket.assignedAgentDisplayName}
             imageUrl={queueTicket.assignedAgentImageUrl}
+            userId={queueTicket.assignedAgentId}
           />
         ) : (
           <span>Unassigned</span>

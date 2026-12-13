@@ -31,13 +31,17 @@ namespace Helpdesk.Api.Features.Tickets.GetSupportQueue
         /// </returns>
         public async Task<Result<PagedList<QueueTicketDto>>> Handle(GetSupportQueueQuery query, CancellationToken cancellationToken)
         {
+            // Guard to prevent page number from being lower than 1.
             int pageNumber = query.PageNumber < 1 ? 1 : query.PageNumber;
-            int pageSize = query.PageSize < 1 ? 10 : query.PageSize;
+
+            // Guard to prevent requests for less than 1 or more than 100 summaries. 
+            int pageSize = query.PageSize < 1 ? 10 : Math.Min(query.PageSize, 100);
 
             var baseQuery = _context.Tickets
                 .AsNoTracking()
                 .AsQueryable();
 
+            // If a search term is provided, searches for tickets which has a title
             if (!string.IsNullOrWhiteSpace(query.SearchTerm))
             {
                 var searchTerm = query.SearchTerm.Trim();
@@ -61,15 +65,19 @@ namespace Helpdesk.Api.Features.Tickets.GetSupportQueue
                 );
             }
 
+            // Searches for tickets with specified status. 
             if (query.Status.HasValue)
                 baseQuery = baseQuery.Where(t => t.Status == query.Status.Value);
 
+            // Searches for tickets with specified priority. 
             if (query.Priority.HasValue)
                 baseQuery = baseQuery.Where(t => t.Priority == query.Priority.Value);
 
+            // Searches for tickets with an assigned agent with the specified ID. 
             if (query.AssigneeId.HasValue)
                 baseQuery = baseQuery.Where(t => t.AssignedToId == query.AssigneeId.Value);
 
+            // Searches for tickets that are unassigned. 
             if (query.UnassignedOnly)
                 baseQuery = baseQuery.Where(t => t.AssignedToId == null);
 
