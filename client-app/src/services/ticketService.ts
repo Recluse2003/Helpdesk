@@ -202,7 +202,7 @@ export interface TicketSummaryDto {
 export interface TicketStatisticsDto {
   totalTickets: number;
   openTickets: number;
-  inProgressTickets: number;
+  activeTickets: number;
   awaitingCustomerResponseTickets: number;
   resolvedTickets: number;
   closedTickets: number;

@@ -38,8 +38,8 @@ export default function TicketStatistics({
       </div>
 
       <div className={styles.ticketStatistic}>
-        <span>In progress</span>
-        <span>{statistics.inProgressTickets}</span>
+        <span>Active</span>
+        <span>{statistics.activeTickets}</span>
       </div>
 
       <div className={styles.ticketStatistic}>
