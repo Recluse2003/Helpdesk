@@ -323,7 +323,7 @@ namespace Helpdesk.Tests.Integration.Features.Escalations
             savedRequest.RespondedByUserId.Should().Be(administrator.Id);
             savedRequest.NewSupportAgentId.Should().Be(newAgent.Id);
             savedRequest.ResponseReason.Should().Be(responseReason);
-            savedRequest.RespondedAt.Should().NotBeNull();
+            savedRequest.CompletedAt.Should().NotBeNull();
 
             var savedTicket = await context.Tickets
                 .AsNoTracking()

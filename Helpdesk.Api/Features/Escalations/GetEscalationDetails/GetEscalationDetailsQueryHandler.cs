@@ -45,13 +45,13 @@ namespace Helpdesk.Api.Features.Escalations.GetEscalationDetails
         /// </remarks>
         public async Task<Result<EscalationRequestDetailsDto>> Handle(GetEscalationDetailsQuery query, CancellationToken cancellationToken)
         {
-            // Retrieve requester.
+            // Verifies requester exists. 
             ApplicationUser? user = await _userManager.FindByIdAsync(query.UserId.ToString());
 
             if (user == null)
                 return Error.NotFound("User.NotFound", "User not found.");
 
-            // Retrieve request.
+            // Verifies escalation request exists. 
             EscalationRequest? escalationRequest = await _context.EscalationRequests
                 .FindAsync([query.EscalationRequestId], cancellationToken);
 
@@ -117,7 +117,7 @@ namespace Helpdesk.Api.Features.Escalations.GetEscalationDetails
                 escalationRequest.ResponseReason,
 
                 escalationRequest.CreatedAt,
-                escalationRequest.RespondedAt
+                escalationRequest.CompletedAt
             );
 
             return dto;

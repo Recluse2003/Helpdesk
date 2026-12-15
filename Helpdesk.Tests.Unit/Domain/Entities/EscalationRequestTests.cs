@@ -52,7 +52,7 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             request.ResponseReason.Should().BeNull();
             request.RespondedByUserId.Should().BeNull();
             request.NewSupportAgentId.Should().BeNull();
-            request.RespondedAt.Should().BeNull();
+            request.CompletedAt.Should().BeNull();
         }
 
         [Theory]
@@ -149,8 +149,8 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             request.RespondedByUserId.Should().Be(respondedByUserId);
             request.NewSupportAgentId.Should().Be(newSupportAgentId);
             request.ResponseReason.Should().Be(responseReason);
-            request.RespondedAt.Should().NotBeNull();
-            request.RespondedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
+            request.CompletedAt.Should().NotBeNull();
+            request.CompletedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
         }
 
         [Fact]
@@ -261,8 +261,8 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             request.Status.Should().Be(EscalationRequestStatus.Rejected);
             request.RespondedByUserId.Should().Be(respondedByUserId);
             request.ResponseReason.Should().Be(responseReason);
-            request.RespondedAt.Should().NotBeNull();
-            request.RespondedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
+            request.CompletedAt.Should().NotBeNull();
+            request.CompletedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
             request.NewSupportAgentId.Should().BeNull();
         }
 

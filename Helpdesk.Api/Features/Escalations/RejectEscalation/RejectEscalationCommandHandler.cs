@@ -65,12 +65,12 @@ namespace Helpdesk.Api.Features.Escalations.RejectEscalation
             if (escalationRequest is null)
                 return Error.NotFound("Escalation.NotFound", "Escalation request not found.");
 
-            // Retrieves the ticket associated with the escalation request, and verifies that it exists. 
+            // Verifies the ticket associated with the escalation exists. Otherwise throws an exception. 
             Ticket? ticket = await _context.Tickets
                 .FirstOrDefaultAsync(t => t.Id == escalationRequest.TicketId, cancellationToken);
 
             if (ticket == null)
-                return Error.NotFound("Ticket.NotFound", "Ticket not found.");
+                throw new InvalidOperationException($"Ticket '{escalationRequest.TicketId}' associated with escalation request '{escalationRequest.Id}' could not be found.");
 
             // Handles the rejection of the escalation through the assoicated ticket, before persisting the changes.
             Result result = ticket.RejectEscalation(

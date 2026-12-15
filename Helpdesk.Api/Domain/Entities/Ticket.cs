@@ -2,6 +2,7 @@
 using Helpdesk.Api.Domain.Enums;
 using Helpdesk.Api.Domain.Exceptions;
 using Org.BouncyCastle.Cms;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Database;
 
 namespace Helpdesk.Api.Domain.Entities
 {
@@ -567,9 +568,6 @@ namespace Helpdesk.Api.Domain.Entities
             if (newSupportAgentId == escalationRequest.RequestedByUserId)
                 return Error.Validation("Escalation.SameAgentReassignment", "Cannot reassign the ticket back to the agent who requested escalation.");
 
-            if (escalationRequest.Status != EscalationRequestStatus.Waiting)
-                return Error.Conflict("Escalation.AlreadyResponded", "Escalation request has already been responded to.");
-
             if (Status == TicketStatus.Closed)
                 return Error.Conflict("Ticket.Closed", "Cannot accept an escalation for a closed ticket.");
 
@@ -585,7 +583,6 @@ namespace Helpdesk.Api.Domain.Entities
                 return acceptResult.Error!;
 
             AssignedToId = newSupportAgentId;
-            UpdatedAt = DateTime.UtcNow;
 
             var escalationActivityResult = TicketActivity.Create(
                 Id,
@@ -608,6 +605,7 @@ namespace Helpdesk.Api.Domain.Entities
                 return reassignActivityResult.Error!;
 
             AddActivity(reassignActivityResult.Value);
+            UpdatedAt = DateTime.UtcNow;
 
             return Result.Success();
         }
@@ -647,9 +645,6 @@ namespace Helpdesk.Api.Domain.Entities
             if (escalationRequest.TicketId != Id)
                 return Error.Validation("Escalation.WrongTicket", "The escalation request does not belong to this ticket.");
 
-            if (escalationRequest.Status != EscalationRequestStatus.Waiting)
-                return Error.Conflict("Escalation.AlreadyResponded", "This escalation request has already been responded to.");
-
             if (Status == TicketStatus.Closed)
                 return Error.Conflict("Ticket.Closed", "Cannot reject an escalation for a closed ticket.");
 
@@ -661,8 +656,6 @@ namespace Helpdesk.Api.Domain.Entities
             if (!rejectResult.IsSuccess)
                 return rejectResult.Error!;
 
-            UpdatedAt = DateTime.UtcNow;
-
             var activityResult = TicketActivity.Create(
                 Id,
                 TicketActivityType.EscalationRejected,
@@ -673,6 +666,57 @@ namespace Helpdesk.Api.Domain.Entities
                 return activityResult.Error!;
 
             AddActivity(activityResult.Value);
+            UpdatedAt = DateTime.UtcNow;
+
+            return Result.Success();
+        }
+
+        /// <summary>
+        /// Withdraws a waiting escalation request from the ticket.
+        /// </summary>
+        /// <param name="escalationRequest">The escalation request being withdrawn.</param>
+        /// <param name="requestedByUserId">The unique identifier of the user withdrawing the request.</param>
+        /// <returns>
+        /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
+        /// business rule was violated. 
+        /// </returns>
+        /// <exception cref="ArgumentNullException">
+        /// Thrown when <paramref name="escalationRequest"/> is <see langword="null"/>
+        /// </exception>
+        /// <exception cref="ArgumentException">
+        /// Thrown when <paramref name="requestedByUserId"/> is <see cref="Guid.Empty"/>.
+        /// </exception>
+        public Result WithdrawEscalation(
+            EscalationRequest escalationRequest, 
+            Guid requestedByUserId)
+        {
+            ArgumentNullException.ThrowIfNull(escalationRequest);
+
+            if (requestedByUserId == Guid.Empty)
+                throw new ArgumentException("The requester must be specified.", nameof(requestedByUserId));
+
+            if (escalationRequest.TicketId != Id)
+                return Error.Validation("Escalation.WrongTicket", "The escalation request does not belong to this ticket.");
+
+            if (Status == TicketStatus.Closed)
+                return Error.Conflict("Ticket.Closed", "Cannot withdraw an escalation for a closed ticket.");
+
+            Result withdrawResult = escalationRequest.Withdraw(requestedByUserId);
+
+            if (!withdrawResult.IsSuccess)
+                return withdrawResult.Error!;
+
+            var activityResult = TicketActivity.Create(
+                Id,
+                TicketActivityType.EscalationWithdrawn,
+                requestedByUserId,
+                isPublic: false);
+
+            if (!activityResult.IsSuccess)
+                return activityResult.Error!;
+
+            AddActivity(activityResult.Value);
+            UpdatedAt = DateTime.UtcNow;
 
             return Result.Success();
         }

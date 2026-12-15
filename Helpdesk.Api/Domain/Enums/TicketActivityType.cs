@@ -51,6 +51,11 @@
         EscalationRejected,
 
         /// <summary>
+        /// An escalation request was withdrawn.
+        /// </summary>
+        EscalationWithdrawn,
+
+        /// <summary>
         /// A closed ticket has been reopened.
         /// </summary>
         Reopened,

@@ -18,6 +18,11 @@
         /// <summary>
         /// The escalation request has been declined by an administrator.
         /// </summary>
-        Rejected
+        Rejected, 
+
+        /// <summary>
+        /// The escalation request has been withdrawn by the original requester.
+        /// </summary>
+        Withdrawn
     }
 }

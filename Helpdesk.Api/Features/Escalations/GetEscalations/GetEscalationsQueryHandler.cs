@@ -93,7 +93,7 @@ namespace Helpdesk.Api.Features.Escalations.GetEscalations
                     recipient == null ? null : recipient.DisplayName,
                     er.Status,
                     er.CreatedAt,
-                    er.RespondedAt
+                    er.CompletedAt
                 )
             )
             .Skip((pageNumber - 1) * pageSize)

@@ -71,10 +71,10 @@ namespace Helpdesk.Api.Domain.Entities
         public DateTime CreatedAt { get; private set; }
 
         /// <summary>
-        /// Gets the date and time the escalation request was answered,
+        /// Gets the date and time the escalation request was answered or withdrawn at,
         /// or null if it is still awaiting a response.
         /// </summary>
-        public DateTime? RespondedAt { get; private set; }
+        public DateTime? CompletedAt { get; private set; }
 
         /// <summary>
         /// Private parameterless constructor for EF Core
@@ -111,9 +111,8 @@ namespace Helpdesk.Api.Domain.Entities
         /// <param name="proposedRecipientUserId">
         /// The optional unique identifier of the proposed recipient.
         /// </param>
-        /// <exception cref="DomainException">
-        /// Thrown when the reason is missing or exceeds 5000 characters, or when the ticket or requesting user identifier 
-        /// is empty.
+        /// <exception cref="ArgumentException">
+        /// Thrown when the ticket or requesting user identifier is empty.
         /// </exception>
         internal static Result<EscalationRequest> Create(
             string reason,
@@ -142,12 +141,11 @@ namespace Helpdesk.Api.Domain.Entities
         /// <summary>
         /// Accepts the escalation request and records the administrator's response.
         /// </summary>
-        /// <param name="respondedByUserId"></param>
-        /// <param name="newSupportAgentId"></param>
-        /// <param name="responseReason"></param>
-        /// <exception cref="DomainException">
-        /// Thrown when the escalation request has already been answered, or when responding user or new support agent ]
-        /// identifier is empty, or when the response reason exceeds 5000 characters.
+        /// <param name="respondedByUserId">The unique identifier of the responding user.</param>
+        /// <param name="newSupportAgentId">The unique identifier of the new support agent.</param>
+        /// <param name="responseReason">An optional response reason on why the escalation request was accepted.</param>
+        /// <exception cref="ArgumentException">
+        /// Thrown when the responding user or new support agent identifier is empty.
         /// </exception>
         internal Result Accept(Guid respondedByUserId, Guid newSupportAgentId, string? responseReason)
         {
@@ -167,7 +165,7 @@ namespace Helpdesk.Api.Domain.Entities
             NewSupportAgentId = newSupportAgentId;
             ResponseReason = responseReason;
             Status = EscalationRequestStatus.Accepted;
-            RespondedAt = DateTime.UtcNow;
+            CompletedAt = DateTime.UtcNow;
 
             return Result.Success();
         }
@@ -179,11 +177,10 @@ namespace Helpdesk.Api.Domain.Entities
         /// The unique identifier of the user rejecting the request.
         /// </param>
         /// <param name="responseReason">
-        /// An optional explanation accompanying the rejection.
+        /// An optional response reason on why the escalation request was rejected.
         /// </param>
-        /// <exception cref="DomainException">
-        /// Thrown when the escalation request has already been answered, or when the responding user identifier is empty
-        /// or when the response reason exceeds 5000 characters.
+        /// <exception cref="ArgumentException">
+        /// Thrown when the responding user identifier is empty.
         /// </exception>
         internal Result Reject(Guid respondedByUserId, string? responseReason)
         {
@@ -199,7 +196,30 @@ namespace Helpdesk.Api.Domain.Entities
             RespondedByUserId = respondedByUserId;
             ResponseReason = responseReason;
             Status = EscalationRequestStatus.Rejected;
-            RespondedAt = DateTime.UtcNow;
+            CompletedAt = DateTime.UtcNow;
+
+            return Result.Success();
+        }
+
+        /// <summary>
+        /// Withdraws the escalation request if its currently in a waiting state.
+        /// </summary>
+        /// <param name="requestedByUserId">The unique identifier of the user attempting to withdraw the request.</param>
+        /// <exception cref="ArgumentException">
+        /// Thrown when the requesting user identifier is empty.
+        /// </exception>
+        internal Result Withdraw(Guid requestedByUserId)
+        {
+            if (requestedByUserId == Guid.Empty)
+                throw new ArgumentException("The requesting user must be specified.", nameof(requestedByUserId));
+
+            if (RequestedByUserId != requestedByUserId)
+                return Error.Forbidden("Escalation.NotRequestAuthor", "Only the requester of the escalation may withdraw the request.");
+
+            if (Status != EscalationRequestStatus.Waiting)
+                return Error.Conflict("Escalation.AlreadyResponded", "This escalation request has already been responded to.");
+
+            Status = EscalationRequestStatus.Withdrawn;
 
             return Result.Success();
         }

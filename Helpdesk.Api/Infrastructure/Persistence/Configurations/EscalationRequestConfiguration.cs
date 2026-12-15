@@ -32,7 +32,7 @@ namespace Helpdesk.Api.Infrastructure.Persistence.Configurations
             builder.Property(er => er.CreatedAt)
                 .IsRequired();
 
-            builder.Property(er => er.RespondedAt);
+            builder.Property(er => er.CompletedAt);
 
             builder.HasOne(er => er.Ticket)
                 .WithMany(t => t.EscalationRequests)
