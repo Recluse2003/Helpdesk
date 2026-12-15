@@ -147,7 +147,7 @@ namespace Helpdesk.Api.Domain.Entities
         /// <exception cref="ArgumentException">
         /// Thrown when the responding user or new support agent identifier is empty.
         /// </exception>
-        internal Result Accept(Guid respondedByUserId, Guid newSupportAgentId, string? responseReason)
+        internal Result Accept(Guid respondedByUserId, Guid newSupportAgentId, string? responseReason = null)
         {
             if (respondedByUserId == Guid.Empty)
                 throw new ArgumentException("The responding user must be specified.", nameof(respondedByUserId));
@@ -182,7 +182,7 @@ namespace Helpdesk.Api.Domain.Entities
         /// <exception cref="ArgumentException">
         /// Thrown when the responding user identifier is empty.
         /// </exception>
-        internal Result Reject(Guid respondedByUserId, string? responseReason)
+        internal Result Reject(Guid respondedByUserId, string? responseReason = null)
         {
             if (respondedByUserId == Guid.Empty)
                 throw new ArgumentException("The responding user must be specified.", nameof(respondedByUserId));
@@ -214,12 +214,13 @@ namespace Helpdesk.Api.Domain.Entities
                 throw new ArgumentException("The requesting user must be specified.", nameof(requestedByUserId));
 
             if (RequestedByUserId != requestedByUserId)
-                return Error.Forbidden("Escalation.NotRequestAuthor", "Only the requester of the escalation may withdraw the request.");
+                return Error.Forbidden("Escalation.NotEscalationRequester", "Only the requester of the escalation may withdraw the request.");
 
             if (Status != EscalationRequestStatus.Waiting)
                 return Error.Conflict("Escalation.AlreadyResponded", "This escalation request has already been responded to.");
 
             Status = EscalationRequestStatus.Withdrawn;
+            CompletedAt = DateTime.UtcNow;
 
             return Result.Success();
         }

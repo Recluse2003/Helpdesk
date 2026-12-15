@@ -211,6 +211,13 @@ namespace Helpdesk.Tests.Unit.Features.Escalations.RejectEscalation
 
             updatedEscalationRequest.Status.Should().Be(EscalationRequestStatus.Rejected);
             updatedEscalationRequest.ResponseReason.Should().Be("Reason");
+
+            var savedActivities = await _context.TicketActivities
+                .Where(a => a.TicketId == ticket.Id)
+                .ToListAsync();
+
+            savedActivities.Should().ContainSingle(a =>
+                a.ActivityType == TicketActivityType.EscalationRejected);
         }
     }
 }

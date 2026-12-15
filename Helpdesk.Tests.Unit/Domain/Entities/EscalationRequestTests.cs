@@ -10,12 +10,13 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
     {
         private static EscalationRequest CreateValidRequest(
             string reason = "Response Reason",
-            Guid? proposedRecipientUserId = null)
+            Guid? proposedRecipientUserId = null, 
+            Guid? requestedByUserId = null)
         {
             var result = EscalationRequest.Create(
                 reason,
                 Guid.NewGuid(),
-                Guid.NewGuid(),
+                requestedByUserId ?? Guid.NewGuid(),
                 proposedRecipientUserId);
 
             return result.Value;
@@ -342,6 +343,78 @@ namespace Helpdesk.Tests.Unit.Domain.Entities
             result.Error.Should().NotBeNull();
             result.Error!.Id.Should().Be("Escalation.AlreadyResponded");
             result.Error.Type.Should().Be(ErrorType.Conflict);
+        }
+
+        [Fact]
+        public void Withdraw_WithValidDetails_WithdrawRequest()
+        {
+            // Arrange 
+            var requestedByUserId = Guid.NewGuid();
+            var request = CreateValidRequest(requestedByUserId: requestedByUserId);
+
+            // Act 
+            var result = request.Withdraw(requestedByUserId);
+
+            // Assert
+            result.IsSuccess.Should().BeTrue();
+            request.Status.Should().Be(EscalationRequestStatus.Withdrawn);
+            request.CompletedAt.Should().NotBeNull();
+            request.CompletedAt.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(5));
+        }
+
+        [Fact]
+        public void Withdraw_WithEmptyRequestedByUserId_ThrowArgumentException()
+        {
+            // Arrange
+            var request = CreateValidRequest();
+
+            // Act
+            Action act = () => request.Withdraw(Guid.Empty);
+
+            // 
+            act.Should().Throw<ArgumentException>().WithParameterName("requestedByUserId");
+            request.Status.Should().Be(EscalationRequestStatus.Waiting);
+            request.CompletedAt.Should().BeNull();
+        }
+
+        [Fact]
+        public void Withdraw_RequestedByUserIdIsNotAuthorOfEscalation_ReturnForbiddenResult()
+        {
+            // Arrange 
+            var request = CreateValidRequest();
+
+            // Act 
+            var result = request.Withdraw(Guid.NewGuid());
+
+            // Assert
+            result.IsSuccess.Should().BeFalse();
+            result.Error.Should().NotBeNull();
+            result.Error!.Id.Should().Be("Escalation.NotEscalationRequester");
+            result.Error.Type.Should().Be(ErrorType.Forbidden);
+
+            request.Status.Should().Be(EscalationRequestStatus.Waiting);
+            request.CompletedAt.Should().BeNull();
+        }
+
+        [Fact]
+        public void Withdraw_EscalationAlreadyResponded_ReturnConflictResult()
+        {
+            // Arrange 
+            var requestedByUserId = Guid.NewGuid();
+            var request = CreateValidRequest(requestedByUserId: requestedByUserId);
+            request.Reject(Guid.NewGuid());
+
+            // Act 
+            var result = request.Withdraw(requestedByUserId);
+
+            // Assert
+            result.IsSuccess.Should().BeFalse();
+            result.Error.Should().NotBeNull();
+            result.Error!.Id.Should().Be("Escalation.AlreadyResponded");
+            result.Error.Type.Should().Be(ErrorType.Conflict);
+
+            request.Status.Should().Be(EscalationRequestStatus.Rejected);
+            request.CompletedAt.Should().NotBeNull();
         }
     }
 }

@@ -2,7 +2,6 @@
 using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
 using Helpdesk.Api.Domain.Enums;
-using Helpdesk.Api.Features.Escalations.AcceptEscalation;
 using Helpdesk.Api.Features.Escalations.RejectEscalation;
 using Helpdesk.Api.Infrastructure.Persistence;
 using Helpdesk.Api.Infrastructure.Persistence.Models;
@@ -131,13 +130,13 @@ namespace Helpdesk.Tests.Integration.Features.Escalations
             response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         }
 
-        [Fact]
-        public async Task RejectEscalation_WhenUserIsNotAnAdministrator_ReturnsForbidden()
+        [Theory]
+        [InlineData(RoleNames.Customer)]
+        [InlineData(RoleNames.Administrator)]
+        public async Task RejectEscalation_WhenUserIsNotAnAdministrator_ReturnsForbidden(string role)
         {
             // Arrange
-            var customer = await CreateUserAsync(
-                "Test Customer",
-                RoleNames.Customer);
+            var customer = await CreateUserAsync("Test User", role);
 
             var token = await GenerateAccessTokenAsync(customer);
             Authenticate(token);
@@ -159,7 +158,7 @@ namespace Helpdesk.Tests.Integration.Features.Escalations
         {
             // Arrange
             var agent = await CreateUserAsync(
-                "Test Agent",
+                "Test Admin",
                 RoleNames.Administrator);
 
             var token = await GenerateAccessTokenAsync(agent);
