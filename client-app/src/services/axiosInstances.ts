@@ -6,7 +6,7 @@ export const authApi = axios.create({
   withCredentials: true,
 });
 
-// Normal application API requests.
+// Normal application API requests that require access token.
 export const api = axios.create({
   baseURL: "/api",
   withCredentials: true,

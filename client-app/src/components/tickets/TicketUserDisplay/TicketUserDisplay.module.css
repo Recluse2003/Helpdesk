@@ -32,10 +32,25 @@
     height: 28px;
 }
 
-.ticketUser span {
-    font-size: 0.875rem;
-    color: var(--text-primary);
+.userDetails {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.userDetails span {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.displayName {
+    font-size: 0.875rem;
+    color: var(--card-text);
+}
+
+.email {
+    font-size: 0.75rem;
+    color: var(--card-text-muted);
 }

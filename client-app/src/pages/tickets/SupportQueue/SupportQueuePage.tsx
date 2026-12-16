@@ -1,15 +1,14 @@
 import { useEffect, useState } from "react";
 import {
   getSupportQueue,
-  TicketSortBy,
-  type QueueTicketDto,
 } from "../../../services/ticketService";
 import type { PagedList } from "../../../types/commonTypes";
 import styles from "./SupportQueue.module.css";
 import { useApiFormErrors } from "../../../hooks/useApiFormErrors";
-import { TicketPriority, TicketStatus } from "../../../types/ticketTypes";
+import { TicketPriority, TicketSortBy, TicketStatus } from "../../../types/ticketTypes";
 import SupportQueueFilters from "./components/SupportQueueFilters";
 import SupportQueueTable from "./components/SupportQueueTable";
+import type { QueueTicketDto } from "../../../types/ticketApiTypes";
 
 export type AssignmentFilter = "all" | "mine" | "unassigned" | "specific";
 

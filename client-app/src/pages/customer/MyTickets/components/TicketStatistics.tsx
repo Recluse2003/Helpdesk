@@ -1,4 +1,4 @@
-import type { TicketStatisticsDto } from "../../../../services/ticketService";
+import type { TicketStatisticsDto } from "../../../../types/ticketApiTypes";
 import styles from "../MyTickets.module.css";
 
 interface TicketStatisticsProps {

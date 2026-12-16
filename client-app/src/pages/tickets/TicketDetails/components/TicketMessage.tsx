@@ -1,8 +1,8 @@
 import { Lock } from "lucide-react";
 import TicketUserDisplay from "../../../../components/tickets/TicketUserDisplay/TicketUserDisplay";
-import type { TicketTimelineItemDto } from "../../../../services/ticketService";
 import { formatTime } from "../../../../utils/dateUtils";
 import styles from "../TicketDetails.module.css";
+import type { TicketTimelineItemDto } from "../../../../types/ticketApiTypes";
 
 interface TicketMessageProps {
   message: TicketTimelineItemDto;

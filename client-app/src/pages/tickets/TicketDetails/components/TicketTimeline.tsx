@@ -1,7 +1,6 @@
 import {
-  TicketTimelineItemType,
-  type TicketTimelineItemDto,
 } from "../../../../services/ticketService";
+import { TicketTimelineItemType, type TicketTimelineItemDto } from "../../../../types/ticketApiTypes";
 import { formatDate } from "../../../../utils/dateUtils";
 import styles from "../TicketDetails.module.css";
 import TicketActivity from "./TicketActivity";

@@ -2,9 +2,9 @@ import { Link } from "react-router";
 import { UserRound } from "lucide-react";
 import TicketPriorityBadge from "../../../../components/tickets/TicketPriorityBadge/TicketPriorityBadge";
 import TicketStatusBadge from "../../../../components/tickets/TicketStatusBadge/TicketStatusBadge";
-import type { TicketSummaryDto } from "../../../../services/ticketService";
 import styles from "../MyTickets.module.css";
 import { formatDate, formatDateTime } from "../../../../utils/dateUtils";
+import type { TicketSummaryDto } from "../../../../types/ticketApiTypes";
 
 interface TicketSummaryProps {
   ticket: TicketSummaryDto;

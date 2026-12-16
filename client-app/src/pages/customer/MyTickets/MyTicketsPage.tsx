@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import styles from "./MyTickets.module.css";
 import {
   getMyTickets,
-  type TicketStatisticsDto,
-  type TicketSummaryDto,
 } from "../../../services/ticketService";
 import { useApiFormErrors } from "../../../hooks/useApiFormErrors";
 import { TicketStatus } from "../../../types/ticketTypes";
@@ -20,6 +18,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
 } from "lucide-react";
+import type { TicketStatisticsDto, TicketSummaryDto } from "../../../types/ticketApiTypes";
 
 export default function MyTicketsPage() {
   const [pageNumber, setPageNumber] = useState<number>(1);

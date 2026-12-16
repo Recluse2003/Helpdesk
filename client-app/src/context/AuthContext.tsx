@@ -1,14 +1,6 @@
 import { createContext } from "react";
 
-
-import { Role } from "../types/authTypes";
-
-export interface User {
-  id: string;
-  email: string;
-  displayName: string;
-  roles: Role[];
-}
+import type { User } from "../types/authTypes";
 
 interface AuthContextType {
   user: User | null;

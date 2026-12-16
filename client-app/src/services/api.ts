@@ -1,5 +1,4 @@
 import type { InternalAxiosRequestConfig } from "axios";
-
 import { api } from "./axiosInstances";
 import { getAccessToken, setAccessToken } from "./tokenStore";
 import { refreshAccessToken } from "./authService";

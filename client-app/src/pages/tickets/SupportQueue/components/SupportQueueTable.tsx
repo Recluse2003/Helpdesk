@@ -1,10 +1,10 @@
 import { ChevronUp, ChevronDown } from "lucide-react";
 import {
-  TicketSortBy,
-  type QueueTicketDto,
 } from "../../../../services/ticketService";
 import SupportQueueTableRow from "./SupportQueueTableRow";
 import styles from "../SupportQueue.module.css";
+import type { QueueTicketDto } from "../../../../types/ticketApiTypes";
+import { TicketSortBy } from "../../../../types/ticketTypes";
 
 interface SupportQueueTableProps {
   queueTickets: QueueTicketDto[] | undefined;

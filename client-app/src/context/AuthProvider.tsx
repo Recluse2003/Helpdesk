@@ -1,19 +1,19 @@
 import { useState, useEffect, useCallback, type ReactNode, useMemo } from "react";
-import { AuthContext, type User } from "./AuthContext";
-import { authApi } from "../services/axiosInstances";
+import { AuthContext } from "./AuthContext";
 import { setAccessToken, subscribeToToken } from "../services/tokenStore";
-import { loginUser, logoutUser, refreshAccessToken } from "../services/authService";
+import { getCurrentUser, loginUser, logoutUser, refreshAccessToken } from "../services/authService";
+import type { User } from "../types/authTypes";
 
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const fetchCurrentUser = useCallback(async (): Promise<User> => {
-    const { data } = await authApi.get<User>("/auth/me");
+    const user = await getCurrentUser();
 
-    setUser(data);
+    setUser(user);
 
-    return data;
+    return user;
   }, []);
 
   useEffect(() => {
@@ -27,12 +27,8 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     async function restoreSession() {
       try {
-        // Calls /api/auth/refresh endpoint
         await refreshAccessToken();
-
-        // Fetch the user profile using the new access token
-        const meResponse = await authApi.get<User>("/auth/me");
-        setUser(meResponse.data);
+        await fetchCurrentUser();
       } catch {
         setAccessToken(null);
         setUser(null);
@@ -42,7 +38,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     restoreSession();
-  }, []);
+  }, [fetchCurrentUser]);
 
   const login = useCallback(
     async (email: string, password: string) => {

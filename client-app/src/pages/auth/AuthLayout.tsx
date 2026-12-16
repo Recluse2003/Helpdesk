@@ -13,11 +13,11 @@ export default function AuthLayout() {
 
   if (isAuthenticated && user) {
     if (user.roles.includes(Role.ADMINISTRATOR)) {
-      return <Navigate to="/" replace />;
+      return <Navigate to="/tickets/queue" replace />;
     }
 
     if (user.roles.includes(Role.SUPPORT_AGENT)) {
-      return <Navigate to="/" replace />;
+      return <Navigate to="/agent/dashboard" replace />;
     }
 
     if (user.roles.includes(Role.CUSTOMER)) {

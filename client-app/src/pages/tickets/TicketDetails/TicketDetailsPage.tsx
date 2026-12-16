@@ -9,7 +9,6 @@ import {
   claimTicket,
   getTicketDetails,
   respondToResolution,
-  type TicketDetailsResponse,
 } from "../../../services/ticketService";
 import { useApiFormErrors } from "../../../hooks/useApiFormErrors";
 import TicketHeader from "./components/TicketHeader";
@@ -21,6 +20,7 @@ import TicketActions from "./components/TicketActions";
 import TicketTimeline from "./components/TicketTimeline";
 import { useAuth } from "../../../hooks/useAuth";
 import TicketResolutionResponse from "./components/TicketResolutionResponse";
+import type { TicketDetailsResponse } from "../../../types/ticketApiTypes";
 
 export default function TicketDetailsPage() {
   const { ticketId } = useParams<{ ticketId: string }>();

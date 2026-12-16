@@ -1,9 +1,9 @@
 import TicketPriorityBadge from "../../../../components/tickets/TicketPriorityBadge/TicketPriorityBadge";
 import TicketStatusBadge from "../../../../components/tickets/TicketStatusBadge/TicketStatusBadge";
 import TicketUserDisplay from "../../../../components/tickets/TicketUserDisplay/TicketUserDisplay";
-import type { QueueTicketDto } from "../../../../services/ticketService";
 import { Link } from "react-router";
 import { formatDateTime } from "../../../../utils/dateUtils";
+import type { QueueTicketDto } from "../../../../types/ticketApiTypes";
 
 interface SupportQueueTableRowProps {
   queueTicket: QueueTicketDto;

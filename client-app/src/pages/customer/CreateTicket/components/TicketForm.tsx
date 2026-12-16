@@ -1,4 +1,4 @@
-import type { CreateTicketRequest } from "../../../../services/ticketService";
+import type { CreateTicketRequest } from "../../../../types/ticketApiTypes";
 import { TicketPriority } from "../../../../types/ticketTypes";
 import styles from "../CreateTicket.module.css";
 

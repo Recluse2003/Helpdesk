@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { ChevronDown, LogOut, Settings, UserRound } from "lucide-react";
 
-import { useAuth } from "../../context/AuthContext";
+
 import styles from "./ProfileDropdown.module.css";
+import { useAuth } from "../../hooks/useAuth";
 
 export default function ProfileDropdown() {
   const [isOpen, setIsOpen] = useState(false);

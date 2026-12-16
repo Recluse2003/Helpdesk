@@ -3,13 +3,13 @@ import { useNavigate } from "react-router";
 import { TicketPriority } from "../../../types/ticketTypes";
 import styles from "./CreateTicket.module.css";
 import {
-  createTicket,
-  type CreateTicketRequest,
+  createTicket
 } from "../../../services/ticketService";
 import { useApiFormErrors } from "../../../hooks/useApiFormErrors";
 import TicketForm from "./components/TicketForm";
 import TicketGuidance from "./components/TicketGuidance";
 import TicketExpectations from "./components/TicketExpectations";
+import type { CreateTicketRequest } from "../../../types/ticketApiTypes";
 
 export default function CreateTicketPage() {
   const navigate = useNavigate();

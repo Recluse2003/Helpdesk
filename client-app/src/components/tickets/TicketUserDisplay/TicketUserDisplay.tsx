@@ -5,11 +5,13 @@ interface TicketUserDisplayProps {
   displayName: string; 
   imageUrl: string | null;
   userId?: string | null;
+  email?: string | null;
 }
 
 export default function TicketUserDisplay({
   displayName,
   imageUrl,
+  email,
 }: TicketUserDisplayProps) {
   return (
     <div className={styles.ticketUser}>
@@ -17,7 +19,13 @@ export default function TicketUserDisplay({
         {imageUrl ? <img src={imageUrl} alt="" /> : <UserRound />}
       </div>
 
-      <span>{displayName}</span>
+      <div className={styles.userDetails}>
+        <span className={styles.displayName}>{displayName}</span>
+
+        { email && (
+          <span className={styles.email}>{email}</span>
+        )}
+      </div>
     </div>
   );
 }

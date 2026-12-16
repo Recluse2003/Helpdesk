@@ -48,7 +48,7 @@ export default function ConfirmEmailPage() {
     };
 
     confirmEmailAddress();
-  }, [userId, code]);
+  }, [userId, code, handleApiError, navigate]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
