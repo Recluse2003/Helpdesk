@@ -33,6 +33,7 @@
 
 .header p {
     color: var(--card-text-muted);
+    padding-top: 0.75rem;
 }
 
 hr {

@@ -1,4 +1,13 @@
-import type { ConfirmEmailRequest, ForgotPasswordRequest, LoginRequest, LoginResponse, RefreshResponse, RegisterRequest, ResetPasswordRequest, User } from "../types/authTypes";
+import type {
+  ConfirmEmailRequest,
+  ForgotPasswordRequest,
+  LoginRequest,
+  LoginResponse,
+  RefreshResponse,
+  RegisterRequest,
+  ResetPasswordRequest,
+  User,
+} from "../types/authTypes";
 import { api } from "./api";
 import { authApi } from "./axiosInstances";
 import { setAccessToken } from "./tokenStore";
@@ -55,7 +64,6 @@ export async function refreshAccessToken(): Promise<string> {
 
   return refreshPromise;
 }
-
 
 export async function registerUser(request: RegisterRequest): Promise<void> {
   await authApi.post("/auth/register", request);

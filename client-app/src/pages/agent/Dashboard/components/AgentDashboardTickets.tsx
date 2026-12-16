@@ -1,4 +1,4 @@
-import type { AgentDashboardTicketDto } from "../../../../services/agentService";
+import type { AgentDashboardTicketDto } from "../../../../types/agentTypes";
 import { Link } from "react-router";
 import styles from "../AgentDashboard.module.css";
 import TicketPriorityBadge from "../../../../components/tickets/TicketPriorityBadge/TicketPriorityBadge";

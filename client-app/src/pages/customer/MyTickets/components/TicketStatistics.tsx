@@ -28,7 +28,7 @@ export default function TicketStatistics({
   return (
     <div className={styles.ticketStatistics}>
       <div className={styles.ticketStatistic}>
-        <span>Total tickets</span>
+        <span>Total</span>
         <span>{statistics.totalTickets}</span>
       </div>
 
@@ -43,7 +43,7 @@ export default function TicketStatistics({
       </div>
 
       <div className={styles.ticketStatistic}>
-        <span>Awaiting response</span>
+        <span>Awaiting</span>
         <span>{statistics.awaitingCustomerResponseTickets}</span>
       </div>
 

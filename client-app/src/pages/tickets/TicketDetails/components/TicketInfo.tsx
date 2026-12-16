@@ -31,7 +31,7 @@ export default function TicketInfo({
 }: TicketInfoProps) {
   return (
     <section className={styles.ticketInfo}>
-      <h2>Ticket details</h2>
+      <h2>Details</h2>
 
       <h3>Status</h3>
       <TicketStatusBadge variant={status} />

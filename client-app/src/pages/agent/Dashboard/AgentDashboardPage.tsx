@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
 import styles from "./AgentDashboard.module.css";
 import AgentDashboardStatistics from "./components/AgentDashboardStatistics";
-import {
-  getAgentDashboard,
-  type GetAgentDashboardResponse,
-} from "../../../services/agentService";
+import { getAgentDashboard } from "../../../services/agentService";
 import { useApiFormErrors } from "../../../hooks/useApiFormErrors";
 import AgentDashboardRecentActivities from "./components/AgentDashboardRecentActivities";
 import AgentDashboardTickets from "./components/AgentDashboardTickets";
+import type { GetAgentDashboardResponse } from "../../../types/agentTypes";
 
 export default function AgentDashboardPage() {
   const [dashboardData, setDashboardData] =

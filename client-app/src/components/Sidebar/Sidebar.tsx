@@ -85,7 +85,7 @@ export default function Sidebar({
 
                 <NavLink to="/tickets/assigned" onClick={onClose}>
                   <TicketCheck />
-                  <span className={styles.linkText}>My Assigned Tickets</span>
+                  <span className={styles.linkText}>My Tickets</span>
                 </NavLink>
               </>
             )}

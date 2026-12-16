@@ -19,6 +19,7 @@ export default function TicketMessage({ message }: TicketMessageProps) {
         <TicketUserDisplay
           displayName={message.actorDisplayName}
           imageUrl={message.actorImageUrl}
+          userId={message.actorUserId}
         />
 
         <span className={styles.ticketMessageTime}>

@@ -33,7 +33,7 @@ export default function TicketActions({
 }: TicketActionsProps) {
   return (
     <section>
-      <h2>Ticket actions</h2>
+      <h2>Actions</h2>
 
       {canClaim && (
         <section>

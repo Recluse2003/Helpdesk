@@ -39,7 +39,7 @@
     color: var(--button-primary-text);
     border: 0;
     border-radius: 6px;
-    padding: 0.75rem;
+    padding: 0.5rem;
     font-weight: bold;
     text-decoration: none;
 }
@@ -51,7 +51,7 @@
 .ticketStatistics {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
-    gap: 1.5rem;
+    gap: 1rem;
     padding-bottom: 1rem;
 }
 
@@ -62,8 +62,13 @@
 }
 
 .ticketStatistic {
+    background-color: var(--card-input-background);
+    padding: 0.5rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--card-border);
     display: flex;
     flex-direction: column;
+    padding-bottom: 1rem;
 }
 
 .ticketStatistic span:first-child {

@@ -1,7 +1,18 @@
-import { useState, useEffect, useCallback, type ReactNode, useMemo } from "react";
+import {
+  useState,
+  useEffect,
+  useCallback,
+  type ReactNode,
+  useMemo,
+} from "react";
 import { AuthContext } from "./AuthContext";
 import { setAccessToken, subscribeToToken } from "../services/tokenStore";
-import { getCurrentUser, loginUser, logoutUser, refreshAccessToken } from "../services/authService";
+import {
+  getCurrentUser,
+  loginUser,
+  logoutUser,
+  refreshAccessToken,
+} from "../services/authService";
 import type { User } from "../types/authTypes";
 
 export default function AuthProvider({ children }: { children: ReactNode }) {
@@ -26,13 +37,24 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     async function restoreSession() {
+      console.log("Restoring session...");
+
       try {
+        console.log("Refreshing access token...");
         await refreshAccessToken();
+
+        console.log("Refresh successful.");
+
         await fetchCurrentUser();
-      } catch {
+
+        console.log("User fetched successfully.");
+      } catch (error) {
+        console.error("Session restoration failed:", error);
+
         setAccessToken(null);
         setUser(null);
       } finally {
+        console.log("Session restoration finished.");
         setIsLoading(false);
       }
     }
@@ -70,9 +92,5 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     [user, isLoading, login, logout, fetchCurrentUser],
   );
 
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
