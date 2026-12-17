@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router";
-import AuthProvider from "./context/AuthProvider.tsx";
+import AuthProvider from "./features/auth/context/AuthProvider.tsx";
 import App from "./App.tsx";
 import "./index.css";
 

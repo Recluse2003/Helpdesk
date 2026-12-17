@@ -1,18 +1,18 @@
 import { Routes, Route, Navigate } from "react-router";
-import LoginPage from "./pages/auth/LoginPage";
-import SignUpPage from "./pages/auth/SignUpPage";
-import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
-import ConfirmEmailPage from "./pages/auth/ConfirmEmailPage";
-import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
-import PrivateRoutes from "./components/PrivateRoutes";
-import AuthLayout from "./pages/auth/AuthLayout";
-import MainLayout from "./pages/MainLayout";
-import { Role } from "./types/authTypes";
-import CreateTicketPage from "./pages/customer/CreateTicket/CreateTicketPage";
-import MyTicketsPage from "./pages/customer/MyTickets/MyTicketsPage";
-import AgentDashboardPage from "./pages/agent/Dashboard/AgentDashboardPage";
-import SupportQueuePage from "./pages/tickets/SupportQueue/SupportQueuePage";
-import TicketDetailsPage from "./pages/tickets/TicketDetails/TicketDetailsPage";
+import LoginPage from "./features/auth/pages/LoginPage";
+import SignUpPage from "./features/auth/pages/SignUpPage";
+import ForgotPasswordPage from "./features/auth/pages/ForgotPasswordPage";
+import ConfirmEmailPage from "./features/auth/pages/ConfirmEmailPage";
+import ResetPasswordPage from "./features/auth/pages/ResetPasswordPage";
+import PrivateRoutes from "./shared/components/PrivateRoutes";
+import AuthLayout from "./features/auth/pages/AuthLayout";
+import MainLayout from "./layouts/MainLayout";
+import { Role } from "./features/auth/types/authTypes";
+import CreateTicketPage from "./features/tickets/pages/CreateTicket/CreateTicketPage";
+import MyTicketsPage from "./features/tickets/pages/MyTickets/MyTicketsPage";
+import AgentDashboardPage from "./features/agents/pages/Dashboard/AgentDashboardPage";
+import SupportQueuePage from "./features/tickets/pages/SupportQueue/SupportQueuePage";
+import TicketDetailsPage from "./features/tickets/pages/TicketDetails/TicketDetailsPage";
 
 function App() {
   return (
