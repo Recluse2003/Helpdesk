@@ -1,16 +1,12 @@
-interface AgentSearchBarProps {
-  onSearch: (searchTerm: string) => void;
-  onSelect: (agentId: string) => void;
-}
-
 import { useEffect, useState } from "react";
 import type { AgentSearchResult } from "../../types/agentTypes";
 import TicketUserDisplay from "../tickets/TicketUserDisplay/TicketUserDisplay";
 import { useQuery } from "@tanstack/react-query";
 import { searchAgents } from "../../services/agentService";
+import styles from "./AgentSearchBar.module.css";
 
 interface AgentSearchBarProps {
-  onSelect: (agentId: string) => void;
+  onSelect: (agent: AgentSearchResult) => void;
 }
 
 export default function AgentSearchBar({ onSelect }: AgentSearchBarProps) {
@@ -36,7 +32,7 @@ export default function AgentSearchBar({ onSelect }: AgentSearchBarProps) {
   });
 
   return (
-    <>
+    <div className={styles.searchContainer}>
       <input
         type="text"
         value={searchTerm}
@@ -44,7 +40,7 @@ export default function AgentSearchBar({ onSelect }: AgentSearchBarProps) {
         placeholder="Search for an agent..."
       />
 
-      <div>
+      <div className={styles.dropdown}>
         {isLoading && <p>Searching...</p>}
 
         {isError && <p>Unable to search for agents.</p>}
@@ -53,7 +49,7 @@ export default function AgentSearchBar({ onSelect }: AgentSearchBarProps) {
           <button
             key={agent.agentId}
             type="button"
-            onClick={() => onSelect(agent.agentId)}
+            onClick={() => onSelect(agent)}
           >
             <TicketUserDisplay
               displayName={agent.agentDisplayName}
@@ -68,6 +64,6 @@ export default function AgentSearchBar({ onSelect }: AgentSearchBarProps) {
           debouncedSearchTerm.length >= 2 &&
           agents.length === 0 && <p>No agents found.</p>}
       </div>
-    </>
+    </div>
   );
 }

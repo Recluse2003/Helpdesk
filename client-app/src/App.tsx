@@ -1,5 +1,4 @@
 import { Routes, Route, Navigate } from "react-router";
-import "./App.css";
 import LoginPage from "./pages/auth/LoginPage";
 import SignUpPage from "./pages/auth/SignUpPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";

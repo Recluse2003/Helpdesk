@@ -1,0 +1,37 @@
+.searchContainer {
+    position: relative;
+    width: 100%;
+}
+
+.searchContainer input {
+    width: 100%;
+    background-color: var(--card-input-background);
+    color: var(--card-input-text);
+}
+
+.dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+
+    z-index: 50;
+
+    background-color: var(--card-input-background);
+    color: var(--card-input-text);
+    border: 1px solid var(--card-border);
+    border-radius: 6px;
+    box-shadow: 0 4px 10px rgb(0 0 0 / 10%);
+    max-height: 250px;
+    overflow-y: auto;
+}
+
+.dropdown button {
+    display: block;
+    width: 100%;
+    padding: 8px;
+    border: none;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+}

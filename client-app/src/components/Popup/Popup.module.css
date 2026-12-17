@@ -1,0 +1,29 @@
+.overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    border: none;
+    z-index: 25;
+    display: flex;
+    justify-content: center; /* Centers horizontally */
+    align-items: center;
+}
+
+.popupContainer {
+    width: 100%;
+    background-color: var(--card-background);
+    margin: 0 auto;
+    padding: 1rem;
+    border: 1px solid --card-border;
+    border-radius: 1rem;
+}
+
+.popupHeader {
+    display: flex;
+    justify-content: space-between;
+    color: var(--card-text);
+}
+
+.popupCloseButton {
+    margin-left: auto;
+}

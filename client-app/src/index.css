@@ -16,7 +16,7 @@ body {
 }
 
 :root {
-    --page-background: #242F4A; /* D8E2EC */
+    --page-background: #242F4A; 
     
     --sidebar-background: #0a2233;
     --sidebar-background-hover: #0c2d45;
