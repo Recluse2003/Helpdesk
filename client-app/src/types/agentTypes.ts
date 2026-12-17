@@ -1,4 +1,8 @@
-import type { TicketActivityType, TicketPriority, TicketStatus } from "./ticketTypes";
+import type {
+  TicketActivityType,
+  TicketPriority,
+  TicketStatus,
+} from "./ticketTypes";
 
 export interface GetAgentDashboardResponse {
   assignedTicketCount: number;
@@ -30,4 +34,15 @@ export interface AgentRecentActivityDto {
   actorDisplayName: string | null;
   targetUserId: string | null;
   targetDisplayName: string | null;
+}
+
+export interface SearchAgentsRequest {
+  searchTerm: string;
+}
+
+export interface AgentSearchResult {
+  agentId: string;
+  agentDisplayName: string;
+  agentEmail: string;
+  agentImageUrl: string | null;
 }

@@ -26,7 +26,7 @@ export function parseApiError(error: unknown): ParsedApiError {
       }
 
       return {
-        generalError: data.detail ?? null,
+        generalError: data.title ?? data.detail ?? null,
         fieldErrors: normalizedErrors,
       };
     }
