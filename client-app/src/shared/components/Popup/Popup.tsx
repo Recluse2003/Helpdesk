@@ -10,8 +10,11 @@ interface PopupProps {
 
 export default function Popup({ title, onClose, children }: PopupProps) {
   return (
-    <div className={styles.overlay} onMouseDown={onClose}>
-      <div className={styles.popupContainer}>
+    <div className={styles.overlay} onClick={onClose}>
+      <div
+        className={styles.popupContainer}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className={styles.popupHeader}>
           {title && <h2>{title}</h2>}
 

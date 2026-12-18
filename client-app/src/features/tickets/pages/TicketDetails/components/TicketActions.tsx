@@ -1,5 +1,11 @@
+import { useState } from "react";
+import Popup from "../../../../../shared/components/Popup/Popup";
 import { TicketPriority, TicketStatus } from "../../../types/ticketTypes";
 import { ticketStatusLabels } from "../../../utils/ticketStatusLabels";
+import AgentSearchBar from "../../../../agents/components/AgentSearchBar/AgentSearchBar";
+import type { AgentSearchResult } from "../../../../agents/types/agentTypes";
+import TicketUserDisplay from "../../../components/TicketUserDisplay/TicketUserDisplay";
+import styles from "../TicketDetails.module.css";
 
 interface TicketActionsProps {
   status: TicketStatus;
@@ -28,9 +34,13 @@ export default function TicketActions({
   availableStatuses,
   disabled,
   onClaim,
+  onAssign,
   onStatusChange,
   onPriorityChange,
 }: TicketActionsProps) {
+  const [assignPopupOpen, setAssignPopupOpen] = useState<boolean>(false);
+  const [selectedAgent, setSelectedAgent] = useState<AgentSearchResult>();
+
   return (
     <section>
       <h2>Actions</h2>
@@ -51,7 +61,53 @@ export default function TicketActions({
       {canAssign && (
         <section>
           <h3>Assignment</h3>
-          {/* TODO: Add agent selector here */}
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => setAssignPopupOpen(true)}
+          >
+            Assign ticket
+          </button>
+
+          {assignPopupOpen && (
+            <Popup
+              onClose={() => {
+                setAssignPopupOpen(false);
+              }}
+              title="Assign ticket"
+            >
+              {!selectedAgent ? (
+                <AgentSearchBar onSelect={setSelectedAgent} />
+              ) : (
+                <div className={styles.agentSearchResult}>
+                  <TicketUserDisplay
+                    userId={selectedAgent.agentId}
+                    displayName={selectedAgent.agentDisplayName}
+                    imageUrl={selectedAgent.agentImageUrl}
+                    email={selectedAgent.agentEmail}
+                  />
+
+                  <div className={styles.agentSearchOptions}>
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => setSelectedAgent(undefined)}
+                    >
+                      Cancel
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => onAssign(selectedAgent.agentId)}
+                    >
+                      Assign
+                    </button>
+                  </div>
+                </div>
+              )}
+            </Popup>
+          )}
         </section>
       )}
 

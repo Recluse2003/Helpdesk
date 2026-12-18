@@ -30,11 +30,11 @@ export default function TicketInfo({
     <section className={styles.ticketInfo}>
       <h2>Details</h2>
 
-      <h3>Status</h3>
-      <TicketStatusBadge variant={status} />
-
       <h3>Priority</h3>
       <TicketPriorityBadge variant={priority} />
+
+      <h3>Status</h3>
+      <TicketStatusBadge variant={status} />
 
       <hr />
 

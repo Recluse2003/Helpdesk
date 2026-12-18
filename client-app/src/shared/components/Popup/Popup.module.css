@@ -1,21 +1,24 @@
 .overlay {
     position: fixed;
+    margin-top: var(--navbar-height);
+    left: 0;
+    height: calc(100vh - var(--navbar-height));
     inset: 0;
     background-color: rgba(0, 0, 0, 0.5);
     border: none;
-    z-index: 25;
+    z-index: 250;
     display: flex;
     justify-content: center; /* Centers horizontally */
     align-items: center;
 }
 
 .popupContainer {
-    width: 100%;
     background-color: var(--card-background);
     margin: 0 auto;
     padding: 1rem;
     border: 1px solid --card-border;
-    border-radius: 1rem;
+    border-radius: 0.75rem;
+    z-index: 250;
 }
 
 .popupHeader {

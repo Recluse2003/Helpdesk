@@ -249,3 +249,7 @@
     text-transform: uppercase;
     letter-spacing: 0.05rem;
 }
+
+.sidebar hr {
+    margin-top: 1rem;
+}

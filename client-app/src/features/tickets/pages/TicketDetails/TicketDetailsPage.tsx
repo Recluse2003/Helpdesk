@@ -249,6 +249,8 @@ export default function TicketDetailsPage() {
             updatedAt={ticketData.updatedAt}
           />
 
+          <hr />
+
           <TicketActions
             status={ticketData.status}
             priority={ticketData.priority}
