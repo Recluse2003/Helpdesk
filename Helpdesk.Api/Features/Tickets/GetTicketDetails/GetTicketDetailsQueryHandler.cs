@@ -1,4 +1,5 @@
 ﻿using Helpdesk.Api.Domain.Common;
+using Helpdesk.Api.Domain.Enums;
 using Helpdesk.Api.Infrastructure.Persistence;
 using Helpdesk.Api.Infrastructure.Persistence.Models;
 using MediatR;
@@ -99,7 +100,12 @@ namespace Helpdesk.Api.Features.Tickets.GetTicketDetails
                         AssignedAgentDisplayName = assignee != null
                             ? assignee.DisplayName
                             : null,
-                        AssignedAgentImageUrl = (string?)null
+                        AssignedAgentImageUrl = (string?)null,
+
+                        ActiveEscalationId = x.ticket.EscalationRequests
+                            .Where(e => e.Status == EscalationRequestStatus.Waiting)
+                            .Select(e => (Guid?)e.Id)
+                            .FirstOrDefault()
                     }
                 )
                 .FirstOrDefaultAsync(cancellationToken);
@@ -220,6 +226,8 @@ namespace Helpdesk.Api.Features.Tickets.GetTicketDetails
                 ticket.AssignedAgentId,
                 ticket.AssignedAgentDisplayName,
                 ticket.AssignedAgentImageUrl,
+
+                ticket.ActiveEscalationId,
 
                 timeline
             );

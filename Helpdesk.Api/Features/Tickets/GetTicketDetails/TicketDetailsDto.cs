@@ -19,6 +19,7 @@ namespace Helpdesk.Api.Features.Tickets.GetTicketDetails
     /// <param name="AssignedAgentId">The unique identifier of the assigned support agent, or null if the <see cref="Ticket"/> is unassigned.</param>
     /// <param name="AssignedAgentDisplayName">The display name of the assigned support agent, or null if the <see cref="Ticket"/> is unassigned.</param>
     /// <param name="AssignedAgentImageUrl">The url of the assigned support agent's profile image, or null if the <see cref="Ticket"/> is unassigned.</param>
+    /// <param name="ActiveEscalationId">The unique identifier of a <see cref="EscalationRequest"/> if the ticket has a waiting one.</param>
     /// <param name="Timeline">The chronological collection of messages and activities associated with the <see cref="Ticket"/>.</param>
     public record TicketDetailsDto(
         Guid Id,
@@ -36,6 +37,8 @@ namespace Helpdesk.Api.Features.Tickets.GetTicketDetails
         Guid? AssignedAgentId,
         string? AssignedAgentDisplayName,
         string? AssignedAgentImageUrl,
+
+        Guid? ActiveEscalationId,
 
         IReadOnlyList<TicketTimelineItemDto> Timeline
     );

@@ -21,6 +21,7 @@ import TicketTimeline from "./components/TicketTimeline";
 import { useAuth } from "../../../auth/hooks/useAuth";
 import TicketResolutionResponse from "./components/TicketResolutionResponse";
 import type { TicketDetailsResponse } from "../../types/ticketApiTypes";
+import TicketEscalation from "./components/TicketEscalation";
 
 export default function TicketDetailsPage() {
   const { ticketId } = useParams<{ ticketId: string }>();
@@ -263,6 +264,16 @@ export default function TicketDetailsPage() {
             onAssign={handleAssignTicket}
             onStatusChange={handleStatusChange}
             onPriorityChange={handlePriorityChange}
+          />
+
+          <hr />
+
+          <TicketEscalation
+            ticketId={ticketData.id}
+            activeEscalationId={ticketData.activeEscalationId}
+            isAssignedAgent={isAssignedAgent}
+            isAdministrator={isAdministrator}
+            disabled={false}
           />
         </aside>
       </div>

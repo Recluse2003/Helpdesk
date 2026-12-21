@@ -3,7 +3,7 @@
     flex-direction: column;
     overflow: hidden;
 
-    height: calc(100dvh - var(--navbar-height) - 2rem);
+    height: calc(100dvh - var(--navbar-height) - 0.5rem);
     width: 100%;
     max-width: 1000px;
 

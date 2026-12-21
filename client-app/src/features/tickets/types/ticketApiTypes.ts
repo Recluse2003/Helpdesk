@@ -78,6 +78,8 @@ export interface TicketDetailsResponse {
   assignedAgentDisplayName: string | null;
   assignedAgentImageUrl: string | null;
 
+  activeEscalationId: string | null;
+
   timeline: TicketTimelineItemDto[];
 }
 

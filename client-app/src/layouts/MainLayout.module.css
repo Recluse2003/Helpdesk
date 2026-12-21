@@ -10,8 +10,8 @@
     box-sizing: border-box;
 
     margin: 0;
-    padding: 1rem;
-    padding-top: calc(var(--navbar-height) + 1rem);
+    padding: 0.25rem;
+    padding-top: calc(var(--navbar-height) + 0.25rem);
 
     display: flex;
     justify-content: center;
@@ -20,15 +20,15 @@
 }
 
 .sidebarExpanded .mainContent {
-    padding-left: calc(var(--sidebar-width) + 1rem);
+    padding-left: calc(var(--sidebar-width) + 0.25rem);
 }
 
 .sidebarCompact .mainContent {
-    padding-left: calc(var(--sidebar-collapsed-width) + 1rem);
+    padding-left: calc(var(--sidebar-collapsed-width) + 0.25rem);
 }
 
 .mobile .mainContent {
-    padding-left: 1rem;
+    padding-left: 0.25rem;
 }
 
 .mainContent h1 {
