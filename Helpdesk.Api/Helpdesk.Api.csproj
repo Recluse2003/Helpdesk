@@ -8,6 +8,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="Domain\ValueObjects\**" />
+    <Content Remove="Domain\ValueObjects\**" />
+    <EmbeddedResource Remove="Domain\ValueObjects\**" />
+    <None Remove="Domain\ValueObjects\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="FluentValidation" Version="12.2.0" />
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
     <PackageReference Include="MailKit" Version="4.18.2" />
@@ -28,7 +35,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Domain\ValueObjects\" />
     <Folder Include="Migrations\" />
   </ItemGroup>
 

@@ -1,4 +1,5 @@
 using FluentValidation;
+using Helpdesk.Api.Hubs;
 using Helpdesk.Api.Infrastructure.Authentication;
 using Helpdesk.Api.Infrastructure.Configuration;
 using Helpdesk.Api.Infrastructure.Middleware; 
@@ -55,6 +56,8 @@ builder.Services.AddMediatR(configuration =>
     configuration.AddOpenBehavior(typeof(ValidationBehavior<,>));
 });
 builder.Services.AddValidatorsFromAssembly(apiAssembly);
+
+builder.Services.AddSignalR();
 
 // Persistence setup
 builder.Services.AddDbContext<HelpdeskDbContext>(options =>
@@ -187,6 +190,7 @@ app.UseAuthorization();
 // Map all feature endpoints
 app.MapFeatures();
 app.MapControllers();
+app.MapHub<TicketHub>("/hubs/tickets");
 
 // Database Migrations and Seeding Setup
 using (var scope = app.Services.CreateScope())
