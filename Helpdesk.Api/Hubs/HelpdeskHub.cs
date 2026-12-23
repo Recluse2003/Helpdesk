@@ -8,25 +8,20 @@ using System.Security.Claims;
 namespace Helpdesk.Api.Hubs
 {
     /// <summary>
-    /// Provides real-time communication for ticket conversations using SignalR. 
-    /// Allows authorised users to join and leave ticket-specific groups.
+    /// Provides real-time communication for the website using SignalR. 
     /// </summary>
-    /// <remarks>
-    /// Customers can access their own tickets, while support agents and adminstrators can access any ticket.
-    /// Support agents and administrators are also added to the internal ticket group to receive internal ticket updates.
-    /// </remarks>
     [Authorize]
-    public class TicketHub : Hub
+    public class HelpdeskHub : Hub
     {
         private readonly HelpdeskDbContext _context;
 
-        public TicketHub(HelpdeskDbContext context)
+        public HelpdeskHub(HelpdeskDbContext context)
         {
             _context = context;
         }
 
         /// <summary>
-        /// Adds the current connection to the specified ticket's SignalR groups.
+        /// Adds the current connection to a specified ticket's SignalR groups.
         /// </summary>
         /// <param name="ticketId">The unique identifier of the ticket to join.</param>
         /// <exception cref="HubException">
@@ -55,7 +50,7 @@ namespace Helpdesk.Api.Hubs
         }
 
         /// <summary>
-        /// Removes the current connection from the specified ticket's SignalR groups.
+        /// Removes the current connection from a specified ticket's SignalR groups.
         /// </summary>
         /// <param name="ticketId">The unique identifier of the ticket to leave.</param>
         public async Task LeaveTicketRoom(Guid ticketId)

@@ -190,7 +190,7 @@ app.UseAuthorization();
 // Map all feature endpoints
 app.MapFeatures();
 app.MapControllers();
-app.MapHub<TicketHub>("/hubs/tickets");
+app.MapHub<HelpdeskHub>("/hubs/helpdesk");
 
 // Database Migrations and Seeding Setup
 using (var scope = app.Services.CreateScope())
