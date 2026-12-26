@@ -157,13 +157,13 @@ namespace Helpdesk.Api.Domain.Entities
         /// </summary>
         /// <param name="agentId">The unique identifier of the support agent claiming the ticket.</param>
         /// <returns>
-        /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
-        /// business rule was violated. 
+        /// A <see cref="Result"/> with the new ticket activity if successful, else returns a <see cref="Result"/> containing
+        /// an <see cref="Error"/> if a business rule was violated. 
         /// </returns>
         /// <remarks>
-        /// Used by a support agent to assign this ticket to themself. 
+        /// Used by a support agent to assign a ticket to themself. 
         /// </remarks>
-        public Result Claim(Guid agentId)
+        public Result<TicketActivity> Claim(Guid agentId)
         {
             if (agentId == Guid.Empty)
                 throw new ArgumentException("A valid user ID must be specified to assign the ticket.", nameof(agentId));
@@ -174,18 +174,23 @@ namespace Helpdesk.Api.Domain.Entities
             if (AssignedToId != null)
                 return Error.Conflict("Ticket.AlreadyAssigned", "This ticket has already been assigned.");
 
-            AssignedToId = agentId;
-            UpdatedAt = DateTime.UtcNow;
-            Status = TicketStatus.Active;
-
-            var activityResult = TicketActivity.Create(Id, TicketActivityType.Assigned, agentId);
+            var activityResult = TicketActivity.Create(
+                Id, 
+                TicketActivityType.Assigned,
+                agentId);
 
             if (!activityResult.IsSuccess)
                 return activityResult.Error!;
 
-            AddActivity(activityResult.Value);
+            TicketActivity activity = activityResult.Value;
 
-            return Result.Success();
+            AssignedToId = agentId;
+            UpdatedAt = DateTime.UtcNow;
+            Status = TicketStatus.Active;
+
+            AddActivity(activity);
+
+            return activity;
         }
 
         /// <summary>
@@ -194,13 +199,13 @@ namespace Helpdesk.Api.Domain.Entities
         /// <param name="assignerId">The unique identifier of the user performing the assignment.</param>
         /// <param name="assigneeId">The unique identifier of the support agent being assigned the ticket.</param>
         /// <returns>
-        /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
-        /// business rule was violated. 
+        /// A <see cref="Result"/> with the new ticket activity if successful, else returns a <see cref="Result"/> containing 
+        /// an <see cref="Error"/> if a business rule was violated. 
         /// </returns>
         /// <remarks>
         /// Used by an administrator to assign/reassign the ticket to a support agent. 
         /// </remarks>
-        public Result AssignTo(Guid assignerId, Guid assigneeId)
+        public Result<TicketActivity> AssignTo(Guid assignerId, Guid assigneeId)
         {
             if (assignerId == Guid.Empty)
                 throw new ArgumentException("A valid user ID must be specified to assign the ticket.", nameof(assignerId));
@@ -216,10 +221,6 @@ namespace Helpdesk.Api.Domain.Entities
 
             bool isReassigned = AssignedToId.HasValue;
 
-            AssignedToId = assigneeId;
-            Status = TicketStatus.Active;
-            UpdatedAt = DateTime.UtcNow;
-
             var activityResult = TicketActivity.Create(
                 Id,
                 isReassigned
@@ -231,9 +232,15 @@ namespace Helpdesk.Api.Domain.Entities
             if (!activityResult.IsSuccess)
                 return activityResult.Error!;
 
-            AddActivity(activityResult.Value);
+            TicketActivity activity = activityResult.Value;
 
-            return Result.Success();
+            AssignedToId = assigneeId;
+            Status = TicketStatus.Active;
+            UpdatedAt = DateTime.UtcNow;
+
+            AddActivity(activity);
+
+            return activity;
         }
 
         /// <summary>

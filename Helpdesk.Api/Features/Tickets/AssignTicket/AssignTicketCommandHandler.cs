@@ -1,7 +1,9 @@
 ﻿using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
+using Helpdesk.Api.Infrastructure.Messaging.Contracts;
 using Helpdesk.Api.Infrastructure.Persistence;
 using Helpdesk.Api.Infrastructure.Persistence.Models;
+using MassTransit;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 
@@ -18,11 +20,16 @@ namespace Helpdesk.Api.Features.Tickets.AssignTicket
     {
         private readonly HelpdeskDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IPublishEndpoint _publishEndpoint;
 
-        public AssignTicketCommandHandler(HelpdeskDbContext context, UserManager<ApplicationUser> userManager)
+        public AssignTicketCommandHandler(
+            HelpdeskDbContext context, 
+            UserManager<ApplicationUser> userManager, 
+            IPublishEndpoint publishEndpoint)
         {
             _context = context;
             _userManager = userManager;
+            _publishEndpoint = publishEndpoint;
         }
 
         /// <summary>
@@ -67,6 +74,25 @@ namespace Helpdesk.Api.Features.Tickets.AssignTicket
 
             if (!assignResult.IsSuccess)
                 return assignResult.Error!;
+
+            TicketActivity activity = assignResult.Value;
+
+            await _publishEndpoint.Publish(
+                new TicketAssigned(
+                    Guid.NewGuid(),
+                    ticket.Id,
+                    assignee.Id,
+                    assignee.DisplayName,
+                    null,
+                    user.Id,
+                    user.DisplayName,
+                    activity.Id,
+                    activity.ActivityType,
+                    activity.Details,
+                    activity.CreatedAt
+                ),
+                cancellationToken
+            );
 
             await _context.SaveChangesAsync(cancellationToken);
 
