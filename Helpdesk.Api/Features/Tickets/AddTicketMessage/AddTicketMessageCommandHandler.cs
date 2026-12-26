@@ -1,7 +1,9 @@
 ﻿using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
+using Helpdesk.Api.Infrastructure.Messaging.Contracts;
 using Helpdesk.Api.Infrastructure.Persistence;
 using Helpdesk.Api.Infrastructure.Persistence.Models;
+using MassTransit;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -19,11 +21,16 @@ namespace Helpdesk.Api.Features.Tickets.AddTicketMessage
     {
         private readonly HelpdeskDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IPublishEndpoint _publishEndpoint;
 
-        public AddTicketMessageCommandHandler(HelpdeskDbContext context, UserManager<ApplicationUser> userManager)
+        public AddTicketMessageCommandHandler(
+            HelpdeskDbContext context, 
+            UserManager<ApplicationUser> userManager, 
+            IPublishEndpoint publishEndpoint)
         {
             _context = context;
             _userManager = userManager;
+            _publishEndpoint = publishEndpoint;
         }
 
         /// <summary>
@@ -43,7 +50,12 @@ namespace Helpdesk.Api.Features.Tickets.AddTicketMessage
             if (ticket is null)
                 return Error.NotFound("Ticket.NotFound", "Specified ticket not found.");
 
-            Result messageResult;
+            ApplicationUser? user = await _userManager.FindByIdAsync(command.UserId.ToString());
+
+            if (user is null)
+                return Error.NotFound("User.NotFound", "User not found.");
+
+            Result<TicketMessage> messageResult;
 
             if (command.IsPublic)
             {
@@ -51,11 +63,6 @@ namespace Helpdesk.Api.Features.Tickets.AddTicketMessage
             }
             else
             {
-                ApplicationUser? user = await _userManager.FindByIdAsync(command.UserId.ToString());
-
-                if (user is null)
-                    return Error.NotFound("User.NotFound", "User not found.");
-
                 bool isSupportAgent = await _userManager.IsInRoleAsync(user, RoleNames.SupportAgent);
 
                 bool isAdministrator = await _userManager.IsInRoleAsync(user, RoleNames.Administrator);
@@ -71,6 +78,23 @@ namespace Helpdesk.Api.Features.Tickets.AddTicketMessage
 
             if (!messageResult.IsSuccess)
                 return messageResult.Error!;
+
+            TicketMessage message = messageResult.Value;
+
+            await _publishEndpoint.Publish(
+                new TicketMessageCreated(
+                    Guid.NewGuid(),
+                    message.Id, 
+                    message.TicketId,
+                    message.AuthorUserId, 
+                    user.DisplayName,
+                    null, 
+                    message.Content, 
+                    message.IsPublic,
+                    message.CreatedAt
+                ), 
+                cancellationToken
+            );
 
             await _context.SaveChangesAsync(cancellationToken);
 

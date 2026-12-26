@@ -27,7 +27,7 @@ namespace Helpdesk.Api.Features.Tickets.GetTicketDetails
     public record TicketTimelineItemDto(
         Guid Id,
         TicketTimelineItemType Type,
-        bool isPublic,
+        bool IsPublic,
 
         Guid? ActorUserId,
         string ActorDisplayName,

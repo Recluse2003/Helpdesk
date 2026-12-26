@@ -10,6 +10,7 @@ using Helpdesk.Api.Infrastructure.Services;
 using Helpdesk.Api.Shared.Behaviors;
 using Helpdesk.Api.Shared.Extensions;
 using Helpdesk.Api.Shared.Interfaces;
+using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -147,6 +148,21 @@ builder.Services
 builder.Services.AddAuthorization();
 
 builder.Services.AddSignalR();
+
+builder.Services.AddMassTransit(x =>
+{
+    x.AddEntityFrameworkOutbox<HelpdeskDbContext>(o =>
+    {
+        o.UseSqlServer(); 
+        o.UseBusOutbox(); 
+    });
+
+    x.UsingRabbitMq((context, cfg) =>
+    {
+        cfg.Host("localhost");
+        cfg.ConfigureEndpoints(context);
+    });
+});
 
 builder.Services.AddScoped<ITokenService, TokenService>();
 

@@ -400,10 +400,10 @@ namespace Helpdesk.Api.Domain.Entities
         /// <param name="content">The content of the message.</param>
         /// <param name="authorId">The unique identifier of the user authoring the message.</param>
         /// <returns>
-        /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
-        /// business rule was violated. 
+        /// A <see cref="Result"/> with the new ticket message if successful, else returns a <see cref="Result"/> containing 
+        /// an <see cref="Error"/> if a business rule was violated. 
         /// </returns>
-        public Result AddPublicMessage(string content, Guid authorId)
+        public Result<TicketMessage> AddPublicMessage(string content, Guid authorId)
         {
             if (authorId == Guid.Empty)
                 throw new ArgumentException("A valid user ID must be specified to add a public message", nameof(authorId));
@@ -422,7 +422,7 @@ namespace Helpdesk.Api.Domain.Entities
             AddMessage(messageResult.Value);
             UpdatedAt = DateTime.UtcNow;
 
-            return Result.Success();
+            return messageResult;
         }
 
         /// <summary>
@@ -432,13 +432,13 @@ namespace Helpdesk.Api.Domain.Entities
         /// <param name="authorId">The unique identifier of the user authoring the note.</param>
         /// <param name="isAdministrator">Whether the author is an administrator.</param>
         /// <returns>
-        /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
-        /// business rule was violated. 
+        /// A <see cref="Result"/> with the new ticket message if successful, else returns a <see cref="Result"/> containing 
+        /// an <see cref="Error"/> if a business rule was violated. 
         /// </returns>
         /// <remarks>
         /// Used by support agents and administrators to add internal notes to ticket, not visible to the customer. 
         /// </remarks>
-        public Result AddInternalNote(string content, Guid authorId, bool isAdministrator = false)
+        public Result<TicketMessage> AddInternalNote(string content, Guid authorId, bool isAdministrator = false)
         {
             if (authorId == Guid.Empty)
                 throw new ArgumentException("A valid user ID must be specified to add an internal message", nameof(authorId));
@@ -457,7 +457,7 @@ namespace Helpdesk.Api.Domain.Entities
             AddMessage(messageResult.Value);
             UpdatedAt = DateTime.UtcNow;
 
-            return Result.Success();
+            return messageResult;
         }
 
         /// <summary>
