@@ -1,6 +1,17 @@
-﻿namespace Helpdesk.Api.Infrastructure.Messaging.Contracts
+﻿using Helpdesk.Api.Domain.Enums;
+
+namespace Helpdesk.Api.Infrastructure.Messaging.Contracts
 {
-    public class TicketStatusChanged
-    {
-    }
+    public record TicketStatusChanged
+    (
+        Guid EventId,
+        Guid TicketId,
+        TicketStatus NewStatus,
+        Guid ActorUserId,
+        string ActorDisplayName,
+        Guid ActivityId,
+        TicketActivityType ActivityType,
+        string? Details,
+        DateTime CreatedAt
+    );
 }

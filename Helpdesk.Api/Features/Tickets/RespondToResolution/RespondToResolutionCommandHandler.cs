@@ -1,8 +1,12 @@
 ﻿using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
 using Helpdesk.Api.Domain.Enums;
+using Helpdesk.Api.Infrastructure.Messaging.Contracts;
 using Helpdesk.Api.Infrastructure.Persistence;
+using Helpdesk.Api.Infrastructure.Persistence.Models;
+using MassTransit;
 using MediatR;
+using Microsoft.AspNetCore.Identity;
 
 namespace Helpdesk.Api.Features.Tickets.RespondToResolution
 {
@@ -16,10 +20,17 @@ namespace Helpdesk.Api.Features.Tickets.RespondToResolution
     public class RespondToResolutionCommandHandler : IRequestHandler<RespondToResolutionCommand, Result>
     {
         private readonly HelpdeskDbContext _context;
+        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IPublishEndpoint _publishEndpoint;
 
-        public RespondToResolutionCommandHandler(HelpdeskDbContext context)
+        public RespondToResolutionCommandHandler(
+            HelpdeskDbContext context,
+            UserManager<ApplicationUser> userManager,
+            IPublishEndpoint publishEndpoint)
         {
             _context = context;
+            _userManager = userManager;
+            _publishEndpoint = publishEndpoint;
         }
 
         /// <summary>
@@ -39,12 +50,33 @@ namespace Helpdesk.Api.Features.Tickets.RespondToResolution
             if (ticket == null)
                 return Error.NotFound("Ticket.NotFound", "Ticket not found.");
 
+            ApplicationUser? user = await _userManager.FindByIdAsync(command.UserId.ToString());
+
+            if (user == null)
+                return Error.NotFound("User.NotFound", "User not found.");
+
             var resolutionResponseResult = ticket.RespondToResolution(
                 command.IsResolved,
                 command.UserId);
 
             if (!resolutionResponseResult.IsSuccess)
                 return resolutionResponseResult.Error!;
+
+            TicketActivity activity = resolutionResponseResult.Value;
+
+            await _publishEndpoint.Publish(
+                new TicketStatusChanged(
+                    Guid.NewGuid(),
+                    ticket.Id,
+                    ticket.Status,
+                    command.UserId,
+                    user.DisplayName,
+                    activity.Id,
+                    activity.ActivityType,
+                    activity.Details!,
+                    activity.CreatedAt
+                ),
+                cancellationToken);
 
             await _context.SaveChangesAsync(cancellationToken);
 

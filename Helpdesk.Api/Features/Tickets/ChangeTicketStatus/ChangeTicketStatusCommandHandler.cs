@@ -1,8 +1,10 @@
 ﻿using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
 using Helpdesk.Api.Domain.Enums;
+using Helpdesk.Api.Infrastructure.Messaging.Contracts;
 using Helpdesk.Api.Infrastructure.Persistence;
 using Helpdesk.Api.Infrastructure.Persistence.Models;
+using MassTransit;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 
@@ -20,11 +22,16 @@ namespace Helpdesk.Api.Features.Tickets.ChangeTicketStatus
     {
         private readonly HelpdeskDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IPublishEndpoint _publishEndpoint;
 
-        public ChangeTicketStatusCommandHandler(HelpdeskDbContext context, UserManager<ApplicationUser> userManager)
+        public ChangeTicketStatusCommandHandler(
+            HelpdeskDbContext context, 
+            UserManager<ApplicationUser> userManager, 
+            IPublishEndpoint publishEndpoint)
         {
             _context = context;
             _userManager = userManager;
+            _publishEndpoint = publishEndpoint;
         }
 
         /// <summary>
@@ -69,10 +76,26 @@ namespace Helpdesk.Api.Features.Tickets.ChangeTicketStatus
                     $"Cannot change the ticket status from '{ticket.Status}' to '{command.NewStatus}'.");
             }
 
-            var changeStatusResult = ticket.ChangeStatus(command.NewStatus, command.UserId);
+            var statusChangeResult = ticket.ChangeStatus(command.NewStatus, command.UserId);
 
-            if (!changeStatusResult.IsSuccess)
-                return changeStatusResult.Error!;
+            if (!statusChangeResult.IsSuccess)
+                return statusChangeResult.Error!;
+
+            TicketActivity activity = statusChangeResult.Value;
+
+            await _publishEndpoint.Publish(
+                new TicketStatusChanged(
+                    Guid.NewGuid(),
+                    ticket.Id,
+                    ticket.Status,
+                    command.UserId,
+                    user.DisplayName,
+                    activity.Id,
+                    activity.ActivityType,
+                    activity.Details!,
+                    activity.CreatedAt
+                ),
+                cancellationToken);
 
             await _context.SaveChangesAsync(cancellationToken);
 

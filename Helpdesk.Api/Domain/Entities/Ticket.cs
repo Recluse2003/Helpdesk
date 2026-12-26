@@ -362,10 +362,10 @@ namespace Helpdesk.Api.Domain.Entities
         /// <see langword="false" />.</param>
         /// <param name="userId">The unique identifier of the user responding to the resolution.</param>
         /// <returns>
-        /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
-        /// business rule was violated. 
+        /// A <see cref="Result"/> with the new ticket activity if successful, else returns a <see cref="Result"/> containing 
+        /// an <see cref="Error"/> if a business rule was violated. 
         /// </returns>
-        public Result RespondToResolution(bool isResolved, Guid userId)
+        public Result<TicketActivity> RespondToResolution(bool isResolved, Guid userId)
         {
             if (userId == Guid.Empty)
                 throw new ArgumentException("A valid user ID must be specified to respond to a resolution confirmation.", nameof(userId));
@@ -390,12 +390,14 @@ namespace Helpdesk.Api.Domain.Entities
             if (!activityResult.IsSuccess)
                 return activityResult.Error!;
 
+            TicketActivity activity = activityResult.Value;
+
             Status = newStatus;
             UpdatedAt = DateTime.UtcNow;
 
-            AddActivity(activityResult.Value);
+            AddActivity(activity);
 
-            return Result.Success();
+            return activity;
         }
 
         /// <summary>
