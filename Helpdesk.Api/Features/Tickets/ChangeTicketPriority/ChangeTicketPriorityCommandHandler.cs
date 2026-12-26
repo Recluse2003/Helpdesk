@@ -1,8 +1,10 @@
 ﻿using Helpdesk.Api.Domain.Common;
 using Helpdesk.Api.Domain.Entities;
 using Helpdesk.Api.Domain.Enums;
+using Helpdesk.Api.Infrastructure.Messaging.Contracts;
 using Helpdesk.Api.Infrastructure.Persistence;
 using Helpdesk.Api.Infrastructure.Persistence.Models;
+using MassTransit;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 
@@ -19,11 +21,16 @@ namespace Helpdesk.Api.Features.Tickets.ChangeTicketPriority
     {
         private readonly HelpdeskDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IPublishEndpoint _publishEndpoint;
 
-        public ChangeTicketPriorityCommandHandler(HelpdeskDbContext context, UserManager<ApplicationUser> userManager)
+        public ChangeTicketPriorityCommandHandler(
+            HelpdeskDbContext context, 
+            UserManager<ApplicationUser> userManager, 
+            IPublishEndpoint publishEndpoint)
         {
             _context = context;
             _userManager = userManager;
+            _publishEndpoint = publishEndpoint;
         }
 
         /// <summary>
@@ -64,6 +71,21 @@ namespace Helpdesk.Api.Features.Tickets.ChangeTicketPriority
 
             if (!priorityChangeResult.IsSuccess)
                 return priorityChangeResult.Error!;
+
+            TicketActivity activity = priorityChangeResult.Value;
+
+            await _publishEndpoint.Publish(
+                new TicketPriorityChanged(
+                    Guid.NewGuid(),
+                    ticket.Id,
+                    ticket.Priority,
+                    command.UserId,
+                    user.DisplayName,
+                    activity.Id,
+                    activity.Details!,
+                    activity.CreatedAt
+                ),
+                cancellationToken);
 
             await _context.SaveChangesAsync(cancellationToken);
 

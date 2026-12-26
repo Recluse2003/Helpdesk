@@ -252,10 +252,10 @@ namespace Helpdesk.Api.Domain.Entities
         /// <param name="newPriority">The new priority level.</param>
         /// <param name="userId">The unique identifier of the user making the change.</param>
         /// <returns>
-        /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
-        /// business rule was violated. 
+        /// A <see cref="Result"/> with the new ticket activity if successful, else returns a <see cref="Result"/> containing
+        /// an <see cref="Error"/> if a business rule was violated. 
         /// </returns>
-        public Result ChangePriority(TicketPriority newPriority, Guid userId)
+        public Result<TicketActivity> ChangePriority(TicketPriority newPriority, Guid userId)
         {
             if (userId == Guid.Empty)
                 throw new ArgumentException("A valid user ID must be specified to change ticket priority.", nameof(userId));
@@ -277,12 +277,14 @@ namespace Helpdesk.Api.Domain.Entities
             if (!activityResult.IsSuccess)
                 return activityResult.Error!;
 
+            TicketActivity activity = activityResult.Value;
+
             Priority = newPriority;
             UpdatedAt = DateTime.UtcNow;
 
-            AddActivity(activityResult.Value);
+            AddActivity(activity);
 
-            return Result.Success();
+            return activity;
         }
 
         /// <summary>
@@ -291,10 +293,10 @@ namespace Helpdesk.Api.Domain.Entities
         /// <param name="newStatus">The new status.</param>
         /// <param name="userId">The unique identifier of the user making the change.</param>
         /// <returns>
-        /// A <see cref="Result"/> if successful, else returns a <see cref="Result"/> containing an <see cref="Error"/> if a 
-        /// business rule was violated. 
+        /// A <see cref="Result"/> with the new ticket activity if successful, else returns a <see cref="Result"/> containing 
+        /// an <see cref="Error"/> if a business rule was violated. 
         /// </returns>
-        public Result ChangeStatus(TicketStatus newStatus, Guid userId)
+        public Result<TicketActivity> ChangeStatus(TicketStatus newStatus, Guid userId)
         {
             if (userId == Guid.Empty)
                 throw new ArgumentException("A valid user ID must be specified to change ticket status.", nameof(userId));
@@ -343,12 +345,14 @@ namespace Helpdesk.Api.Domain.Entities
             if (!activityResult.IsSuccess)
                 return activityResult.Error!;
 
+            TicketActivity activity = activityResult.Value;
+
             Status = newStatus;
             UpdatedAt = DateTime.UtcNow;
 
-            AddActivity(activityResult.Value);
+            AddActivity(activity);
 
-            return Result.Success();
+            return activity;
         }
 
         /// <summary>
