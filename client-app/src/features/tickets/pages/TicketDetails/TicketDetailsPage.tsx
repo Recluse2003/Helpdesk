@@ -20,12 +20,23 @@ import TicketActions from "./components/TicketActions";
 import TicketTimeline from "./components/TicketTimeline";
 import { useAuth } from "../../../auth/hooks/useAuth";
 import TicketResolutionResponse from "./components/TicketResolutionResponse";
-import type { TicketDetailsResponse } from "../../types/ticketApiTypes";
+import type {
+  TicketDetailsResponse,
+  TicketTimelineItemDto,
+} from "../../types/ticketApiTypes";
 import TicketEscalation from "./components/TicketEscalation";
+import useSignalR from "../../../../shared/signalr/useSignalR";
+import {
+  TicketSignalRHubEvents,
+  type TicketAssignmentReceived,
+  type TicketPriorityUpdated,
+  type TicketStatusUpdated,
+} from "../../types/ticketSignalRTypes";
 
 export default function TicketDetailsPage() {
   const { ticketId } = useParams<{ ticketId: string }>();
   const { user } = useAuth();
+  const { connection, isConnected } = useSignalR();
 
   const [ticketData, setTicketData] = useState<TicketDetailsResponse>();
 
@@ -129,6 +140,125 @@ export default function TicketDetailsPage() {
       cancelled = true;
     };
   }, [ticketId, clearAllErrors, handleApiError]);
+
+  useEffect(() => {
+    if (!ticketId || !connection || !isConnected) return;
+
+    const handleAssignmentReceived = (payload: TicketAssignmentReceived) => {
+      setTicketData((previous) => {
+        if (!previous || previous.id !== ticketId) return previous;
+
+        const alreadyExists = previous.timeline.some(
+          (item) => item.id === payload.timelineItem.id,
+        );
+
+        return {
+          ...previous,
+          assignedAgentId: payload.assignee.assignedToId,
+          assignedAgentDisplayName: payload.assignee.assignedToDisplayName,
+          assignedAgentImageUrl: payload.assignee.assignedToImageUrl,
+          timeline: alreadyExists
+            ? previous.timeline
+            : [...previous.timeline, payload.timelineItem],
+        };
+      });
+    };
+
+    const handleMessageReceived = (payload: TicketTimelineItemDto) => {
+      setTicketData((previous) => {
+        if (!previous || previous.id !== ticketId) return previous;
+
+        if (previous.timeline.some((item) => item.id === payload.id)) {
+          return previous;
+        }
+
+        return {
+          ...previous,
+          timeline: [...previous.timeline, payload],
+        };
+      });
+    };
+
+    const handleStatusUpdate = (payload: TicketStatusUpdated) => {
+      setTicketData((previous) => {
+        if (!previous || previous.id !== ticketId) return previous;
+
+        const alreadyExists = previous.timeline.some(
+          (item) => item.id === payload.timelineItem.id,
+        );
+
+        return {
+          ...previous,
+          status: payload.newStatus,
+          timeline: alreadyExists
+            ? previous.timeline
+            : [...previous.timeline, payload.timelineItem],
+        };
+      });
+    };
+
+    const handlePriorityUpdate = (payload: TicketPriorityUpdated) => {
+      setTicketData((previous) => {
+        if (!previous || previous.id !== ticketId) return previous;
+
+        const alreadyExists = previous.timeline.some(
+          (item) => item.id === payload.timelineItem.id,
+        );
+
+        return {
+          ...previous,
+          priority: payload.newPriority,
+          timeline: alreadyExists
+            ? previous.timeline
+            : [...previous.timeline, payload.timelineItem],
+        };
+      });
+    };
+
+    connection.on(
+      TicketSignalRHubEvents.ASSIGNMENT_RECEIVED,
+      handleAssignmentReceived,
+    );
+
+    connection.on(
+      TicketSignalRHubEvents.MESSAGE_RECEIVED,
+      handleMessageReceived,
+    );
+
+    connection.on(TicketSignalRHubEvents.STATUS_UPDATED, handleStatusUpdate);
+
+    connection.on(
+      TicketSignalRHubEvents.PRIORITY_UPDATED,
+      handlePriorityUpdate,
+    );
+
+    void connection
+      .invoke("JoinTicketGroup", ticketId)
+      .catch((err) => console.error("Failed to join ticket group:", err));
+
+    return () => {
+      connection.off(
+        TicketSignalRHubEvents.ASSIGNMENT_RECEIVED,
+        handleAssignmentReceived,
+      );
+
+      connection.off(
+        TicketSignalRHubEvents.MESSAGE_RECEIVED,
+        handleMessageReceived,
+      );
+
+      connection.off(TicketSignalRHubEvents.STATUS_UPDATED, handleStatusUpdate);
+
+      connection.off(
+        TicketSignalRHubEvents.PRIORITY_UPDATED,
+        handlePriorityUpdate,
+      );
+
+      void connection
+        .invoke("LeaveTicketGroup", ticketId)
+        .catch((err) => console.error("Failed to leave ticket group:", err));
+    };
+  }, [ticketId, isConnected, connection]);
 
   async function handleReplySubmit(content: string, isPublic: boolean) {
     try {

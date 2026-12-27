@@ -23,7 +23,8 @@ export const TicketPriority = {
   URGENT: "Urgent",
 } as const;
 
-export type TicketPriority = (typeof TicketPriority)[keyof typeof TicketPriority];
+export type TicketPriority =
+  (typeof TicketPriority)[keyof typeof TicketPriority];
 
 export const TicketSortBy = {
   CREATED_AT: "CreatedAt",

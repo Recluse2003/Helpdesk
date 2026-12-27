@@ -23,7 +23,7 @@ namespace Helpdesk.Api.Infrastructure.Messaging.Consumers
             var timelineItem = new TicketTimelineItemDto(
                 Id: message.ActivityId,
                 Type: TicketTimelineItemType.Activity,
-                IsPublic: true,
+                IsPublic: true, 
                 ActorUserId: message.ActorUserId,
                 ActorDisplayName: message.ActorDisplayName,
                 ActorImageUrl: null,

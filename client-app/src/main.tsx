@@ -5,6 +5,7 @@ import { BrowserRouter } from "react-router";
 import AuthProvider from "./features/auth/context/AuthProvider.tsx";
 import App from "./App.tsx";
 import "./index.css";
+import SignalRProvider from "./shared/signalr/SignalRProvider.tsx";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,7 +21,9 @@ createRoot(document.getElementById("root")!).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthProvider>
-          <App />
+          <SignalRProvider>
+            <App />
+          </SignalRProvider>
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>

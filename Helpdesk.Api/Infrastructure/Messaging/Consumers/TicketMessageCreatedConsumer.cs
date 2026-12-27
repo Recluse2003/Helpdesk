@@ -38,7 +38,7 @@ namespace Helpdesk.Api.Infrastructure.Messaging.Consumers
                 : $"ticket-{message.TicketId}-internal";
 
             await _hubContext.Clients.Group(group)
-                .SendAsync("TicketTimelineItemReceived", timelineItem);
+                .SendAsync("TicketMessageReceived", timelineItem);
         }
     }
 }

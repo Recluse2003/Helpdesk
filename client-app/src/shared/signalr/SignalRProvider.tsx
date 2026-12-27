@@ -2,16 +2,23 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { HubConnectionBuilder, type HubConnection } from "@microsoft/signalr";
 import { getAccessToken } from "../services/tokenStore";
 import { SignalRContext } from "./SignalRContext";
+import { useAuth } from "../../features/auth/hooks/useAuth";
 
 interface SignalRProviderProps {
   children: ReactNode;
 }
 
 export default function SignalRProvider({ children }: SignalRProviderProps) {
+  const { isAuthenticated, isLoading } = useAuth();
+
   const [connection, setConnection] = useState<HubConnection | null>(null);
   const [isConnected, setIsConnected] = useState<boolean>(false);
 
   useEffect(() => {
+    if (isLoading || !isAuthenticated) {
+      return;
+    }
+
     const newConnection = new HubConnectionBuilder()
       .withUrl("/hubs/Helpdesk", {
         accessTokenFactory: () => getAccessToken() ?? "",
@@ -19,11 +26,22 @@ export default function SignalRProvider({ children }: SignalRProviderProps) {
       .withAutomaticReconnect()
       .build();
 
-    newConnection.onreconnecting(() => setIsConnected(false));
-    newConnection.onreconnected(() => setIsConnected(true));
-    newConnection.onclose(() => setIsConnected(false));
-
     let isMounted = true;
+
+    newConnection.onreconnecting(() => {
+      if (isMounted) setIsConnected(false);
+    });
+
+    newConnection.onreconnected(() => {
+      if (isMounted) setIsConnected(true);
+    });
+
+    newConnection.onclose(() => {
+      if (isMounted) {
+        setIsConnected(false);
+        setConnection(null);
+      }
+    });
 
     newConnection
       .start()
@@ -35,20 +53,24 @@ export default function SignalRProvider({ children }: SignalRProviderProps) {
           newConnection.stop();
         }
       })
-      .catch((err) => console.error("SignalR connection failed:", err));
+      .catch((err) => {
+        if (isMounted) {
+          console.error("SignalR connection failed:", err);
+        }
+      });
 
     return () => {
       isMounted = false;
       newConnection.stop();
     };
-  }, []);
+  }, [isAuthenticated, isLoading]);
 
   const value = useMemo(
     () => ({
-      connection,
-      isConnected,
+      connection: isAuthenticated ? connection : null,
+      isConnected: isAuthenticated && isConnected,
     }),
-    [connection, isConnected],
+    [connection, isConnected, isAuthenticated],
   );
 
   return (
