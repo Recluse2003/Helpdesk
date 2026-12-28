@@ -2,7 +2,7 @@ import { useState } from "react";
 import Popup from "../../../../../shared/components/Popup/Popup";
 import { Link } from "react-router";
 import EscalationRequestDetails from "../../../../escalations/components/EscalationRequestDetails/EscalationRequestDetails";
-import CreateEscalationForm from "../../../../escalations/components/CreateEscalationForm/CreateEscalationForm";
+import CreateEscalationForm from "../../../../escalations/pages/CreateEscalation/CreateEscalationPage";
 
 interface TicketEscalationProps {
   ticketId: string;
