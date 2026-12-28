@@ -5,5 +5,7 @@ interface CreateEscalationFormProps {
 export default function CreateEscalationForm({
   ticketId,
 }: CreateEscalationFormProps) {
-  if (!ticketId) return null;
+  if (ticketId) return null;
+
+  return <form></form>;
 }

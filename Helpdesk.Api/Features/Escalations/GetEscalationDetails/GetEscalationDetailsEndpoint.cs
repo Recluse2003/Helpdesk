@@ -25,7 +25,7 @@ namespace Helpdesk.Api.Features.Escalations.GetEscalationDetails
                 .RequireAuthorization(policy =>
                     policy.RequireRole(RoleNames.Administrator, RoleNames.SupportAgent));
         }
-
+    
         private static async Task<IResult> Handle(
             Guid id,
             ClaimsPrincipal user,

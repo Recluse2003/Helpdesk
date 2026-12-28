@@ -89,8 +89,10 @@ namespace Helpdesk.Api.Features.Escalations.GetEscalations
                     ticket.Title,
                     er.RequestedByUserId,
                     requester.DisplayName,
+                    null,
                     er.ProposedRecipientUserId,
                     recipient == null ? null : recipient.DisplayName,
+                    null,
                     er.Status,
                     er.CreatedAt,
                     er.CompletedAt
