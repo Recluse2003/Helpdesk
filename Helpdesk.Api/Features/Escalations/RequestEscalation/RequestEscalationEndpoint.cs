@@ -16,7 +16,7 @@ namespace Helpdesk.Api.Features.Escalations.RequestEscalation
         {
             app.MapPost("/api/escalations", Handle)
                 .WithTags("Escalations")
-                .WithName("CreateEscalation")
+                .WithName("RequestEscalation")
                 .Produces<RequestEscalationResponse>(StatusCodes.Status201Created)
                 .ProducesProblem(StatusCodes.Status400BadRequest)
                 .ProducesProblem(StatusCodes.Status401Unauthorized)

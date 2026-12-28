@@ -62,7 +62,7 @@ export interface EscalationRequestDto {
   respondedAt: string | null;
 }
 
-export interface RejecteEscalationRequest {
+export interface RejectEscalationRequest {
   responseReason?: string | null;
 }
 
@@ -70,4 +70,8 @@ export interface RequestEscalationRequest {
   reason: string;
   ticketId: string;
   proposedRecipientUserId?: string | null;
+}
+
+export interface RequestEscalationResponse {
+  escalationRequestId: string;
 }

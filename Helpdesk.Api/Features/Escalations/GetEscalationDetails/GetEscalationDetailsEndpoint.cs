@@ -14,7 +14,7 @@ namespace Helpdesk.Api.Features.Escalations.GetEscalationDetails
     {
         public void MapEndpoint(IEndpointRouteBuilder app)
         {
-            app.MapGet("api/escalations/{id:guid}", Handle)
+            app.MapGet("api/escalations/{escalationRequestId:guid}", Handle)
                 .WithTags("Escalations")
                 .WithName("GetEscalationDetails")
                 .Produces<EscalationRequestDetailsDto>(StatusCodes.Status200OK)
@@ -27,7 +27,7 @@ namespace Helpdesk.Api.Features.Escalations.GetEscalationDetails
         }
     
         private static async Task<IResult> Handle(
-            Guid id,
+            Guid escalationRequestId,
             ClaimsPrincipal user,
             [FromServices] ISender sender,
             CancellationToken cancellationToken)
@@ -37,7 +37,7 @@ namespace Helpdesk.Api.Features.Escalations.GetEscalationDetails
             if (!Guid.TryParse(userIdClaim, out var userId))
                 return Results.Unauthorized();
 
-            var query = new GetEscalationDetailsQuery(userId, id);
+            var query = new GetEscalationDetailsQuery(userId, escalationRequestId);
 
             var result = await sender.Send(query, cancellationToken);
 
