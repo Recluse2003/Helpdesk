@@ -1,15 +1,7 @@
 import { useParams } from "react-router";
 import styles from "./TicketDetails.module.css";
-import { useEffect, useState } from "react";
-import {
-  addTicketMessage,
-  assignTicket,
-  changeTicketPriority,
-  changeTicketStatus,
-  claimTicket,
-  getTicketDetails,
-  respondToResolution,
-} from "../../services/ticketService";
+import { useEffect } from "react";
+import { getTicketDetails } from "../../services/ticketService";
 import { useApiFormErrors } from "../../../../shared/hooks/useApiFormErrors";
 import TicketHeader from "./components/TicketHeader";
 import TicketInfo from "./components/TicketInfo";
@@ -20,27 +12,53 @@ import TicketActions from "./components/TicketActions";
 import TicketTimeline from "./components/TicketTimeline";
 import { useAuth } from "../../../auth/hooks/useAuth";
 import TicketResolutionResponse from "./components/TicketResolutionResponse";
-import type {
-  TicketDetailsResponse,
-  TicketTimelineItemDto,
-} from "../../types/ticketApiTypes";
 import TicketEscalation from "./components/TicketEscalation";
-import useSignalR from "../../../../shared/signalr/useSignalR";
-import {
-  TicketSignalRHubEvents,
-  type TicketAssignmentReceived,
-  type TicketPriorityUpdated,
-  type TicketStatusUpdated,
-} from "../../types/ticketSignalRTypes";
+import { useQuery } from "@tanstack/react-query";
+import useTicketSignalR from "../../hooks/useTicketSignalR";
+import useTicketMutations from "../../hooks/useTicketMutations";
 
 export default function TicketDetailsPage() {
   const { ticketId } = useParams<{ ticketId: string }>();
   const { user } = useAuth();
-  const { connection, isConnected } = useSignalR();
 
-  const [ticketData, setTicketData] = useState<TicketDetailsResponse>();
+  const {
+    replyMutation,
+    assignMutation,
+    claimMutation,
+    statusMutation,
+    priorityMutation,
+    resolutionMutation,
+  } = useTicketMutations(ticketId!);
 
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const { generalError, handleApiError, clearAllErrors } = useApiFormErrors();
+
+  const {
+    data: ticketData,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["ticket", ticketId],
+    queryFn: () => getTicketDetails(ticketId!),
+    enabled: !!ticketId,
+  });
+
+  useEffect(() => {
+    if (error) {
+      handleApiError(error);
+    } else {
+      clearAllErrors();
+    }
+  }, [error, handleApiError, clearAllErrors]);
+
+  useTicketSignalR(ticketId ?? "");
+
+  if (isLoading) {
+    return <div>Loading ticket...</div>;
+  }
+
+  if (!ticketData) {
+    return <div>{generalError ?? "Unable to load ticket."}</div>;
+  }
 
   const isCustomer = !!user && user.id === ticketData?.createdById;
 
@@ -105,241 +123,28 @@ export default function TicketDetailsPage() {
     return [];
   })();
 
-  const { generalError, handleApiError, clearAllErrors } = useApiFormErrors();
-
-  useEffect(() => {
-    if (!ticketId) return;
-
-    let cancelled = false;
-
-    async function fetchTicketDetails() {
-      setIsLoading(true);
-      setTicketData(undefined);
-      clearAllErrors();
-
-      try {
-        const response = await getTicketDetails(ticketId!);
-
-        if (!cancelled) {
-          setTicketData(response);
-        }
-      } catch (err: unknown) {
-        if (!cancelled) {
-          handleApiError(err);
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoading(false);
-        }
-      }
-    }
-
-    fetchTicketDetails();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [ticketId, clearAllErrors, handleApiError]);
-
-  useEffect(() => {
-    if (!ticketId || !connection || !isConnected) return;
-
-    const handleAssignmentReceived = (payload: TicketAssignmentReceived) => {
-      setTicketData((previous) => {
-        if (!previous || previous.id !== ticketId) return previous;
-
-        const alreadyExists = previous.timeline.some(
-          (item) => item.id === payload.timelineItem.id,
-        );
-
-        return {
-          ...previous,
-          assignedAgentId: payload.assignee.assignedToId,
-          assignedAgentDisplayName: payload.assignee.assignedToDisplayName,
-          assignedAgentImageUrl: payload.assignee.assignedToImageUrl,
-          timeline: alreadyExists
-            ? previous.timeline
-            : [...previous.timeline, payload.timelineItem],
-        };
-      });
-    };
-
-    const handleMessageReceived = (payload: TicketTimelineItemDto) => {
-      setTicketData((previous) => {
-        if (!previous || previous.id !== ticketId) return previous;
-
-        if (previous.timeline.some((item) => item.id === payload.id)) {
-          return previous;
-        }
-
-        return {
-          ...previous,
-          timeline: [...previous.timeline, payload],
-        };
-      });
-    };
-
-    const handleStatusUpdate = (payload: TicketStatusUpdated) => {
-      setTicketData((previous) => {
-        if (!previous || previous.id !== ticketId) return previous;
-
-        const alreadyExists = previous.timeline.some(
-          (item) => item.id === payload.timelineItem.id,
-        );
-
-        return {
-          ...previous,
-          status: payload.newStatus,
-          timeline: alreadyExists
-            ? previous.timeline
-            : [...previous.timeline, payload.timelineItem],
-        };
-      });
-    };
-
-    const handlePriorityUpdate = (payload: TicketPriorityUpdated) => {
-      setTicketData((previous) => {
-        if (!previous || previous.id !== ticketId) return previous;
-
-        const alreadyExists = previous.timeline.some(
-          (item) => item.id === payload.timelineItem.id,
-        );
-
-        return {
-          ...previous,
-          priority: payload.newPriority,
-          timeline: alreadyExists
-            ? previous.timeline
-            : [...previous.timeline, payload.timelineItem],
-        };
-      });
-    };
-
-    connection.on(
-      TicketSignalRHubEvents.ASSIGNMENT_RECEIVED,
-      handleAssignmentReceived,
-    );
-
-    connection.on(
-      TicketSignalRHubEvents.MESSAGE_RECEIVED,
-      handleMessageReceived,
-    );
-
-    connection.on(TicketSignalRHubEvents.STATUS_UPDATED, handleStatusUpdate);
-
-    connection.on(
-      TicketSignalRHubEvents.PRIORITY_UPDATED,
-      handlePriorityUpdate,
-    );
-
-    void connection
-      .invoke("JoinTicketGroup", ticketId)
-      .catch((err) => console.error("Failed to join ticket group:", err));
-
-    return () => {
-      connection.off(
-        TicketSignalRHubEvents.ASSIGNMENT_RECEIVED,
-        handleAssignmentReceived,
-      );
-
-      connection.off(
-        TicketSignalRHubEvents.MESSAGE_RECEIVED,
-        handleMessageReceived,
-      );
-
-      connection.off(TicketSignalRHubEvents.STATUS_UPDATED, handleStatusUpdate);
-
-      connection.off(
-        TicketSignalRHubEvents.PRIORITY_UPDATED,
-        handlePriorityUpdate,
-      );
-
-      void connection
-        .invoke("LeaveTicketGroup", ticketId)
-        .catch((err) => console.error("Failed to leave ticket group:", err));
-    };
-  }, [ticketId, isConnected, connection]);
-
   async function handleReplySubmit(content: string, isPublic: boolean) {
-    try {
-      await addTicketMessage(ticketData!.id, { content, isPublic });
-      await refreshTicket();
-    } catch (err: unknown) {
-      handleApiError(err);
-      throw err;
-    }
+    return replyMutation.mutateAsync({ content, isPublic });
   }
 
   async function handleClaimTicket() {
-    if (!ticketData || !canClaim) return;
-
-    try {
-      await claimTicket(ticketData.id);
-      await refreshTicket();
-    } catch (err: unknown) {
-      handleApiError(err);
-      throw err;
-    }
+    return claimMutation.mutateAsync();
   }
 
   async function handleAssignTicket(agentId: string) {
-    if (!ticketData || !canAssign) return;
-
-    try {
-      await assignTicket(ticketData.id, { assigneeId: agentId });
-      await refreshTicket();
-    } catch (err: unknown) {
-      handleApiError(err);
-    }
+    return assignMutation.mutateAsync(agentId);
   }
 
   async function handleStatusChange(status: TicketStatus) {
-    if (!ticketData || !availableStatuses.includes(status)) return;
-
-    try {
-      await changeTicketStatus(ticketData.id, { status });
-      await refreshTicket();
-    } catch (err: unknown) {
-      handleApiError(err);
-    }
+    return statusMutation.mutateAsync(status);
   }
 
   async function handlePriorityChange(priority: TicketPriority) {
-    if (!ticketData || !canChangePriority) return;
-
-    try {
-      await changeTicketPriority(ticketData.id, { priority });
-      await refreshTicket();
-    } catch (err: unknown) {
-      handleApiError(err);
-    }
+    return priorityMutation.mutateAsync(priority);
   }
 
   async function handleResolutionResponse(isResolved: boolean) {
-    if (!ticketData || !canRespondToResolution) return;
-
-    try {
-      await respondToResolution(ticketData.id, { isResolved });
-      await refreshTicket();
-    } catch (err: unknown) {
-      handleApiError(err);
-    }
-  }
-
-  // TODO: Temporary method to simulate ticket updates. Will be replaced with signalR later to allow realtime updates between multiple users.
-  async function refreshTicket() {
-    if (!ticketId) return;
-
-    const response = await getTicketDetails(ticketId);
-    setTicketData(response);
-  }
-
-  if (isLoading) {
-    return <div>Loading ticket...</div>;
-  }
-
-  if (!ticketData) {
-    return <div>{generalError ?? "Unable to load ticket."}</div>;
+    return resolutionMutation.mutateAsync(isResolved);
   }
 
   return (
@@ -362,7 +167,7 @@ export default function TicketDetailsPage() {
 
           <TicketReplyForm
             onSubmit={handleReplySubmit}
-            disabled={false}
+            disabled={replyMutation.isPending}
             canSendPublic={canSendPublic}
             showVisibilitySelector={showVisibilitySelector}
           />

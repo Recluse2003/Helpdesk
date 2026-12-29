@@ -8,10 +8,12 @@ import { requestEscalation } from "../../services/escalationService";
 
 interface CreateEscalationPageProps {
   ticketId: string;
+  onSuccess: (escalationRequestId: string) => void;
 }
 
 export default function CreateEscalationPage({
   ticketId,
+  onSuccess,
 }: CreateEscalationPageProps) {
   const [formData, setFormData] = useState<RequestEscalationRequest>({
     ticketId: ticketId,
@@ -32,6 +34,7 @@ export default function CreateEscalationPage({
 
     onSuccess: ({ escalationRequestId }) => {
       console.log(escalationRequestId);
+      onSuccess(escalationRequestId);
     },
 
     onError: (err) => {

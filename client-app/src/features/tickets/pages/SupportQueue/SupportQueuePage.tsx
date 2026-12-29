@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { getSupportQueue } from "../../services/ticketService";
-import type { PagedList } from "../../../../shared/types/commonTypes";
 import styles from "./SupportQueue.module.css";
 import {
   TicketPriority,
@@ -9,15 +8,12 @@ import {
 } from "../../types/ticketTypes";
 import SupportQueueFilters from "./components/SupportQueueFilters";
 import SupportQueueTable from "./components/SupportQueueTable";
-import type { QueueTicketDto } from "../../types/ticketApiTypes";
 import { useApiFormErrors } from "../../../../shared/hooks/useApiFormErrors";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 export type AssignmentFilter = "all" | "mine" | "unassigned" | "specific";
 
 export default function SupportQueuePage() {
-  const [supportQueueData, setSupportQueueData] =
-    useState<PagedList<QueueTicketDto>>();
-
   const [pageNumber, setPageNumber] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(15);
   const [status, setStatus] = useState<TicketStatus | undefined>();
@@ -34,9 +30,47 @@ export default function SupportQueuePage() {
   const [sortBy, setSortBy] = useState<TicketSortBy>(TicketSortBy.UPDATED_AT);
   const [sortDescending, setSortDescending] = useState<boolean>(true);
 
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-
   const { handleApiError, clearAllErrors } = useApiFormErrors();
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm.trim());
+      setPageNumber(1);
+    }, 350);
+
+    return () => clearTimeout(timeout);
+  }, [searchTerm]);
+
+  const queryParams = {
+    pageNumber,
+    pageSize,
+    status,
+    priority,
+    searchTerm: debouncedSearchTerm,
+    assigneeId: assignmentFilter === "specific" ? assigneeId : undefined,
+    assignedToMe: assignmentFilter === "mine",
+    unassignedOnly: assignmentFilter === "unassigned",
+    sortBy,
+    sortDescending,
+  };
+
+  const {
+    data: supportQueueData,
+    isPending,
+    error,
+  } = useQuery({
+    queryKey: ["supportQueue", queryParams],
+    queryFn: () => getSupportQueue(queryParams),
+    placeholderData: keepPreviousData, // Keeps old rows visible while next page loads
+  });
+
+  useEffect(() => {
+    if (error) {
+      handleApiError(error);
+    } else {
+      clearAllErrors();
+    }
+  }, [error, handleApiError, clearAllErrors]);
 
   const handleStatusChange = (value?: TicketStatus) => {
     setStatus(value);
@@ -76,57 +110,6 @@ export default function SupportQueuePage() {
     setSortDescending(true);
   };
 
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      setDebouncedSearchTerm(searchTerm.trim());
-      setPageNumber(1);
-    }, 350);
-
-    return () => clearTimeout(timeout);
-  }, [searchTerm]);
-
-  useEffect(() => {
-    async function fetchSupportQueue() {
-      clearAllErrors();
-      setIsLoading(true);
-
-      try {
-        const response = await getSupportQueue({
-          pageNumber,
-          pageSize,
-          status,
-          priority,
-          searchTerm: debouncedSearchTerm,
-          assigneeId: assignmentFilter === "specific" ? assigneeId : undefined,
-          assignedToMe: assignmentFilter === "mine",
-          unassignedOnly: assignmentFilter === "unassigned",
-          sortBy,
-          sortDescending,
-        });
-
-        setSupportQueueData(response);
-      } catch (err: unknown) {
-        handleApiError(err);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
-    fetchSupportQueue();
-  }, [
-    pageNumber,
-    pageSize,
-    status,
-    priority,
-    debouncedSearchTerm,
-    assigneeId,
-    assignmentFilter,
-    sortBy,
-    sortDescending,
-    clearAllErrors,
-    handleApiError,
-  ]);
-
   return (
     <div className={styles.container}>
       <header className={styles.header}>
@@ -138,7 +121,7 @@ export default function SupportQueuePage() {
 
       <hr />
 
-      {isLoading ? (
+      {isPending ? (
         <div>Loading...</div>
       ) : (
         <>

@@ -6,8 +6,12 @@ import { createTicket } from "../../services/ticketService";
 import TicketForm from "./components/TicketForm";
 import TicketGuidance from "./components/TicketGuidance";
 import TicketExpectations from "./components/TicketExpectations";
-import type { CreateTicketRequest } from "../../types/ticketApiTypes";
+import type {
+  CreateTicketRequest,
+  CreateTicketResponse,
+} from "../../types/ticketApiTypes";
 import { useApiFormErrors } from "../../../../shared/hooks/useApiFormErrors";
+import { useMutation } from "@tanstack/react-query";
 
 export default function CreateTicketPage() {
   const navigate = useNavigate();
@@ -18,8 +22,6 @@ export default function CreateTicketPage() {
     priority: TicketPriority.MEDIUM,
   });
 
-  const [isLoading, setIsLoading] = useState(false);
-
   const {
     generalError,
     fieldErrors,
@@ -28,20 +30,25 @@ export default function CreateTicketPage() {
     clearAllErrors,
   } = useApiFormErrors();
 
+  const createMutation = useMutation({
+    mutationFn: (formData: CreateTicketRequest) => createTicket(formData),
+
+    onMutate: () => {
+      clearAllErrors();
+    },
+
+    onSuccess: ({ ticketId }: CreateTicketResponse) => {
+      navigate(`/tickets/${ticketId}`);
+    },
+
+    onError: (err) => {
+      handleApiError(err);
+    },
+  });
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    clearAllErrors();
-    setIsLoading(true);
-
-    try {
-      const { ticketId } = await createTicket(formData);
-
-      navigate(`/tickets/${ticketId}`);
-    } catch (err: unknown) {
-      handleApiError(err);
-    } finally {
-      setIsLoading(false);
-    }
+    createMutation.mutate(formData);
   }
 
   return (
@@ -58,7 +65,7 @@ export default function CreateTicketPage() {
           formData={formData}
           setFormData={setFormData}
           onSubmit={handleSubmit}
-          isLoading={isLoading}
+          isLoading={createMutation.isPending}
           generalError={generalError}
           fieldErrors={fieldErrors}
           clearFieldError={clearFieldError}

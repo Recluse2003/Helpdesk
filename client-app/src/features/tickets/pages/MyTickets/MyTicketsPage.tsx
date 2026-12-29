@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import styles from "./MyTickets.module.css";
 import { getMyTickets } from "../../services/ticketService";
 import { TicketStatus } from "../../types/ticketTypes";
-import type { PagedList } from "../../../../shared/types/commonTypes";
 import { Link } from "react-router";
 import TicketSummary from "./components/TicketSummary";
 import TicketStatistics from "./components/TicketStatistics";
@@ -15,11 +14,8 @@ import {
   ChevronsLeft,
   ChevronsRight,
 } from "lucide-react";
-import type {
-  TicketStatisticsDto,
-  TicketSummaryDto,
-} from "../../types/ticketApiTypes";
 import { useApiFormErrors } from "../../../../shared/hooks/useApiFormErrors";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 export default function MyTicketsPage() {
   const [pageNumber, setPageNumber] = useState<number>(1);
@@ -27,19 +23,8 @@ export default function MyTicketsPage() {
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(searchTerm);
   const [status, setStatus] = useState<TicketStatus | undefined>(undefined);
-  const [ticketData, setTicketData] =
-    useState<PagedList<TicketSummaryDto> | null>(null);
-  const [statistics, setStatistics] = useState<TicketStatisticsDto | null>(
-    null,
-  );
-  const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const { generalError, handleApiError, clearAllErrors } = useApiFormErrors();
-
-  function handleStatusChange(newStatus: TicketStatus | undefined) {
-    setStatus(newStatus);
-    setPageNumber(1);
-  }
 
   useEffect(() => {
     const timeout = setTimeout(() => {
@@ -50,39 +35,39 @@ export default function MyTicketsPage() {
     return () => clearTimeout(timeout);
   }, [searchTerm]);
 
-  useEffect(() => {
-    async function fetchTickets() {
-      clearAllErrors();
-      setIsLoading(true);
-
-      try {
-        const response = await getMyTickets({
-          pageNumber,
-          pageSize,
-          searchTerm: debouncedSearchTerm,
-          status,
-        });
-
-        console.log(response);
-
-        setTicketData(response.tickets);
-        setStatistics(response.statistics);
-      } catch (err: unknown) {
-        handleApiError(err);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-
-    fetchTickets();
-  }, [
+  const queryParams = {
     pageNumber,
     pageSize,
-    debouncedSearchTerm,
+    searchTerm: debouncedSearchTerm,
     status,
-    clearAllErrors,
-    handleApiError,
-  ]);
+  };
+
+  const {
+    data: myTicketsPageData,
+    isPending,
+    isFetching,
+    error,
+  } = useQuery({
+    queryKey: ["myTickets", queryParams],
+    queryFn: () => getMyTickets(queryParams),
+    placeholderData: keepPreviousData,
+  });
+
+  const ticketData = myTicketsPageData?.tickets ?? null;
+  const statistics = myTicketsPageData?.statistics ?? null;
+
+  useEffect(() => {
+    if (error) {
+      handleApiError(error);
+    } else {
+      clearAllErrors();
+    }
+  }, [error, handleApiError, clearAllErrors]);
+
+  function handleStatusChange(newStatus: TicketStatus | undefined) {
+    setStatus(newStatus);
+    setPageNumber(1);
+  }
 
   return (
     <div className={styles.container}>
@@ -96,7 +81,7 @@ export default function MyTicketsPage() {
 
       <hr />
 
-      <TicketStatistics statistics={statistics} isLoading={isLoading} />
+      <TicketStatistics statistics={statistics} isLoading={isPending} />
 
       <hr />
 
@@ -106,19 +91,19 @@ export default function MyTicketsPage() {
         <TicketSearch
           searchTerm={searchTerm}
           onSearchChange={setSearchTerm}
-          isLoading={isLoading}
+          isLoading={isPending}
         />
 
         <TicketStatusFilter
           status={status}
           onStatusChange={handleStatusChange}
-          isLoading={isLoading}
+          isLoading={isPending}
         />
       </div>
 
       {generalError && <p className={styles.errorMessage}>{generalError}</p>}
 
-      {isLoading && !ticketData ? (
+      {isPending && !ticketData ? (
         <p>Retrieving your tickets...</p>
       ) : ticketData?.items.length === 0 ? (
         <div className={styles.emptyState}>
@@ -133,7 +118,7 @@ export default function MyTicketsPage() {
         </div>
       ) : (
         <>
-          {isLoading && <p>Updating tickets...</p>}
+          {isFetching && !isPending && <p>Updating tickets...</p>}
 
           {ticketData?.items.map((ticket) => (
             <TicketSummary key={ticket.id} ticket={ticket} />
