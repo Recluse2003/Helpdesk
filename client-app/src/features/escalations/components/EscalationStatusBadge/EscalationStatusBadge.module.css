@@ -1,0 +1,23 @@
+.badge {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--card-text);
+}
+
+.Waiting {
+    background-color: #006eff;
+}
+
+.Accepted {
+    background-color: #118f00;
+}
+
+.Rejected {
+    background-color: #ec0e2c;
+}
+
+.Withdrawn {
+    background-color: #3a3a3a;
+}
