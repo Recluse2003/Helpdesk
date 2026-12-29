@@ -1,36 +1,31 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import styles from "./AgentDashboard.module.css";
 import AgentDashboardStatistics from "./components/AgentDashboardStatistics";
 import { getAgentDashboard } from "../../services/agentService";
 import { useApiFormErrors } from "../../../../shared/hooks/useApiFormErrors";
 import AgentDashboardRecentActivities from "./components/AgentDashboardRecentActivities";
 import AgentDashboardTickets from "./components/AgentDashboardTickets";
-import type { GetAgentDashboardResponse } from "../../types/agentTypes";
+import { useQuery } from "@tanstack/react-query";
 
 export default function AgentDashboardPage() {
-  const [dashboardData, setDashboardData] =
-    useState<GetAgentDashboardResponse | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-
   const { generalError, handleApiError, clearAllErrors } = useApiFormErrors();
 
+  const {
+    data: dashboardData,
+    isPending,
+    error,
+  } = useQuery({
+    queryKey: ["agentDashboard"],
+    queryFn: () => getAgentDashboard(),
+  });
+
   useEffect(() => {
-    async function fetchDashboard() {
+    if (error) {
+      handleApiError(error);
+    } else {
       clearAllErrors();
-      setIsLoading(true);
-
-      try {
-        const response = await getAgentDashboard();
-        setDashboardData(response);
-      } catch (err: unknown) {
-        handleApiError(err);
-      } finally {
-        setIsLoading(false);
-      }
     }
-
-    fetchDashboard();
-  }, [clearAllErrors, handleApiError]);
+  }, [error, handleApiError, clearAllErrors]);
 
   return (
     <div className={styles.container}>
@@ -51,7 +46,7 @@ export default function AgentDashboardPage() {
             awaitingCustomerResponseCount={
               dashboardData?.awaitingCustomerResponseCount ?? 0
             }
-            isLoading={isLoading}
+            isLoading={isPending}
           />
 
           <AgentDashboardRecentActivities
