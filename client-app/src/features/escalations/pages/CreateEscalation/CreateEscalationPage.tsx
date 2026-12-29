@@ -8,7 +8,7 @@ import { requestEscalation } from "../../services/escalationService";
 
 interface CreateEscalationPageProps {
   ticketId: string;
-  onSuccess: (escalationRequestId: string) => void;
+  onSuccess?: (escalationRequestId: string) => void;
 }
 
 export default function CreateEscalationPage({
@@ -32,9 +32,13 @@ export default function CreateEscalationPage({
   const requestEscalationMutation = useMutation({
     mutationFn: requestEscalation,
 
+    onMutate: () => {
+      clearAllErrors();
+    },
+
     onSuccess: ({ escalationRequestId }) => {
       console.log(escalationRequestId);
-      onSuccess(escalationRequestId);
+      if (onSuccess) onSuccess(escalationRequestId);
     },
 
     onError: (err) => {
@@ -44,9 +48,6 @@ export default function CreateEscalationPage({
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-
-    clearAllErrors();
-
     requestEscalationMutation.mutate(formData);
   }
 

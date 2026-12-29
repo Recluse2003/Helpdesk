@@ -1,11 +1,12 @@
 import { useState } from "react";
 import Popup from "../../../../../shared/components/Popup/Popup";
 import { Link } from "react-router";
-import EscalationRequestDetails from "../../../../escalations/components/EscalationRequestDetails/EscalationRequestDetails";
-import CreateEscalationForm from "../../../../escalations/pages/CreateEscalation/CreateEscalationPage";
+import EscalationDetailsPage from "../../../../escalations/pages/EscalationDetails/EscalationRequestDetails";
+import CreateEscalationPage from "../../../../escalations/pages/CreateEscalation/CreateEscalationPage";
 
 interface TicketEscalationProps {
   ticketId: string;
+  onEscalationRequested?: (escalationRequestId: string) => void;
   activeEscalationId: string | null;
   isAssignedAgent: boolean;
   isAdministrator: boolean;
@@ -14,6 +15,7 @@ interface TicketEscalationProps {
 
 export default function TicketEscalation({
   ticketId,
+  onEscalationRequested,
   activeEscalationId,
   isAssignedAgent,
   isAdministrator,
@@ -22,6 +24,11 @@ export default function TicketEscalation({
   type EscalationPopup = "create" | "view" | null;
 
   const [activePopup, setActivePopup] = useState<EscalationPopup>(null);
+
+  function handleEscalationRequested(escalationRequestId: string) {
+    setActivePopup("view");
+    onEscalationRequested?.(escalationRequestId);
+  }
 
   if (!isAssignedAgent && !isAdministrator) return null;
 
@@ -44,7 +51,10 @@ export default function TicketEscalation({
               onClose={() => setActivePopup(null)}
               title="Create Escalation"
             >
-              <CreateEscalationForm ticketId={ticketId} />
+              <CreateEscalationPage
+                ticketId={ticketId}
+                onSuccess={handleEscalationRequested}
+              />
             </Popup>
           )}
         </section>
@@ -62,9 +72,7 @@ export default function TicketEscalation({
 
           {activePopup === "view" && (
             <Popup onClose={() => setActivePopup(null)} title="View Escalation">
-              <EscalationRequestDetails
-                escalationRequestId={activeEscalationId}
-              />
+              <EscalationDetailsPage escalationRequestId={activeEscalationId} />
             </Popup>
           )}
         </section>

@@ -13,11 +13,13 @@ import TicketTimeline from "./components/TicketTimeline";
 import { useAuth } from "../../../auth/hooks/useAuth";
 import TicketResolutionResponse from "./components/TicketResolutionResponse";
 import TicketEscalation from "./components/TicketEscalation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import useTicketSignalR from "../../hooks/useTicketSignalR";
 import useTicketMutations from "../../hooks/useTicketMutations";
+import type { TicketDetailsResponse } from "../../types/ticketApiTypes";
 
 export default function TicketDetailsPage() {
+  const queryClient = useQueryClient();
   const { ticketId } = useParams<{ ticketId: string }>();
   const { user } = useAuth();
 
@@ -147,6 +149,20 @@ export default function TicketDetailsPage() {
     return resolutionMutation.mutateAsync(isResolved);
   }
 
+  function handleEscalationRequested(escalationRequestId: string) {
+    queryClient.setQueryData(
+      ["ticket", ticketId],
+      (previous: TicketDetailsResponse | undefined) => {
+        if (!previous) return previous;
+
+        return {
+          ...previous,
+          activeEscalationId: escalationRequestId,
+        };
+      },
+    );
+  }
+
   return (
     <div className={styles.page}>
       <TicketHeader
@@ -205,6 +221,7 @@ export default function TicketDetailsPage() {
 
           <TicketEscalation
             ticketId={ticketData.id}
+            onEscalationRequested={handleEscalationRequested}
             activeEscalationId={ticketData.activeEscalationId}
             isAssignedAgent={isAssignedAgent}
             isAdministrator={isAdministrator}
