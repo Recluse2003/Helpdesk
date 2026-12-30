@@ -2,7 +2,6 @@ import { useParams } from "react-router";
 import styles from "./TicketDetails.module.css";
 import { useEffect } from "react";
 import { getTicketDetails } from "../../services/ticketService";
-import { useApiFormErrors } from "../../../../shared/hooks/useApiFormErrors";
 import TicketHeader from "./components/TicketHeader";
 import TicketInfo from "./components/TicketInfo";
 import TicketReplyForm from "./components/TicketReplyForm";
@@ -30,9 +29,10 @@ export default function TicketDetailsPage() {
     statusMutation,
     priorityMutation,
     resolutionMutation,
+    generalError,
+    handleApiError,
+    clearAllErrors,
   } = useTicketMutations(ticketId!);
-
-  const { generalError, handleApiError, clearAllErrors } = useApiFormErrors();
 
   const {
     data: ticketData,

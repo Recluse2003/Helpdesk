@@ -1,9 +1,8 @@
 import React, { useState } from "react";
-import { useApiFormErrors } from "../../../shared/hooks/useApiFormErrors";
 import { AuthFormInput } from "../components/AuthFormInput/AuthFormInput";
-import { registerUser } from "../services/authService";
 import { Link } from "react-router";
 import styles from "./Auth.module.css";
+import { useAuthMutations } from "../hooks/useAuthMutations";
 
 export default function SignUpPage() {
   const [email, setEmail] = useState<string>("");
@@ -14,16 +13,13 @@ export default function SignUpPage() {
     [],
   );
 
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [isSuccess, setIsSuccess] = useState<boolean>(false);
-
   const {
+    registerMutation,
     generalError,
     fieldErrors,
-    handleApiError,
     clearFieldError,
     clearAllErrors,
-  } = useApiFormErrors();
+  } = useAuthMutations();
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -35,24 +31,10 @@ export default function SignUpPage() {
       return;
     }
 
-    setIsLoading(true);
-
-    try {
-      await registerUser({
-        displayName: displayName,
-        email: email,
-        password: password,
-      });
-
-      setIsSuccess(true);
-    } catch (err: unknown) {
-      handleApiError(err);
-    } finally {
-      setIsLoading(false);
-    }
+    registerMutation.mutate({ displayName, email, password });
   }
 
-  if (isSuccess) {
+  if (registerMutation.isSuccess) {
     return (
       <>
         <h2>Check your email</h2>
@@ -89,7 +71,7 @@ export default function SignUpPage() {
             setEmail(e.target.value);
             clearFieldError("email");
           }}
-          disabled={isLoading}
+          disabled={registerMutation.isPending}
           errors={fieldErrors.email}
           autoComplete="username"
         />
@@ -103,7 +85,7 @@ export default function SignUpPage() {
             setDisplayName(e.target.value);
             clearFieldError("displayName");
           }}
-          disabled={isLoading}
+          disabled={registerMutation.isPending}
           errors={fieldErrors.email}
         />
 
@@ -116,7 +98,7 @@ export default function SignUpPage() {
             setPassword(e.target.value);
             clearFieldError("password");
           }}
-          disabled={isLoading}
+          disabled={registerMutation.isPending}
           errors={fieldErrors.password}
           autoComplete="new-password"
         />
@@ -130,13 +112,13 @@ export default function SignUpPage() {
             setConfirmPassword(e.target.value);
             setConfirmPasswordError([]);
           }}
-          disabled={isLoading}
+          disabled={registerMutation.isPending}
           errors={confirmPasswordError}
           autoComplete="new-password"
         />
 
-        <button type="submit" disabled={isLoading}>
-          {isLoading ? "Signing up..." : "Sign Up"}
+        <button type="submit" disabled={registerMutation.isPending}>
+          {registerMutation.isPending ? "Signing up..." : "Sign Up"}
         </button>
 
         <p>

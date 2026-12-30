@@ -3,7 +3,7 @@
 namespace Helpdesk.Api.Shared.Extensions
 {
     /// <summary>
-    /// Provides extension methods for registering application feature endpoints.
+    /// Provides extension method for registering application feature endpoints.
     /// </summary>
     public static class EndpointExtensions
     {

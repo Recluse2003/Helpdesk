@@ -1,75 +1,38 @@
-import React, { useEffect, useState, useRef } from "react";
-import { useApiFormErrors } from "../../../shared/hooks/useApiFormErrors";
+import React, { useEffect, useState } from "react";
 import { AuthFormInput } from "../components/AuthFormInput/AuthFormInput";
-import { api } from "../../../shared/services/api";
 import styles from "./Auth.module.css";
-import { Link, useSearchParams, useNavigate } from "react-router";
-import { confirmEmail } from "../services/authService";
+import { Link, useSearchParams } from "react-router";
+import { useAuthMutations } from "../hooks/useAuthMutations";
 
 export default function ConfirmEmailPage() {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const userId = searchParams.get("userId");
   const code = searchParams.get("code");
 
-  const hasCalledApi = useRef(false);
-
-  const [isVerifying, setIsVerifying] = useState<boolean>(
-    Boolean(userId && code),
-  );
   const [email, setEmail] = useState<string>("");
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [isSuccess, setIsSuccess] = useState<boolean>(false);
 
   const {
+    confirmEmailMutation,
+    resendConfirmEmailMutation,
     generalError,
     fieldErrors,
-    handleApiError,
     clearFieldError,
-    clearAllErrors,
-  } = useApiFormErrors();
+  } = useAuthMutations();
 
   useEffect(() => {
-    if (!userId || !code || hasCalledApi.current) return;
+    if (!userId || !code) return;
 
-    hasCalledApi.current = true;
+    confirmEmailMutation.mutate({ userId, code });
+  }, [userId, code, confirmEmailMutation]);
 
-    const confirmEmailAddress = async () => {
-      try {
-        await confirmEmail({ userId, code });
-
-        navigate("/auth/login?verified=true", { replace: true });
-      } catch (err: unknown) {
-        handleApiError(err);
-
-        setIsVerifying(false);
-      }
-    };
-
-    confirmEmailAddress();
-  }, [userId, code, handleApiError, navigate]);
-
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    clearAllErrors();
 
-    setIsLoading(true);
-
-    try {
-      await api.post("/auth/resend-confirmation-email", {
-        email: email,
-      });
-
-      setIsSuccess(true);
-    } catch (err: unknown) {
-      handleApiError(err);
-    } finally {
-      setIsLoading(false);
-    }
+    resendConfirmEmailMutation.mutate({ email });
   }
 
-  if (isVerifying) {
+  if (userId && code && confirmEmailMutation.isPending) {
     return (
       <>
         <h2>Confirming your email...</h2>
@@ -88,7 +51,7 @@ export default function ConfirmEmailPage() {
         have a new confirmation email sent to you!
       </p>
 
-      {isSuccess ? (
+      {resendConfirmEmailMutation.isSuccess ? (
         <div role="status" className={styles.success}>
           <p>
             If an account exists for <strong>{email}</strong>, a new
@@ -115,13 +78,15 @@ export default function ConfirmEmailPage() {
               setEmail(e.target.value);
               clearFieldError("email");
             }}
-            disabled={isLoading}
+            disabled={resendConfirmEmailMutation.isPending}
             errors={fieldErrors.email}
             autoComplete="email"
           />
 
-          <button type="submit" disabled={isLoading}>
-            {isLoading ? "Submitting email..." : "Submit Email"}
+          <button type="submit" disabled={resendConfirmEmailMutation.isPending}>
+            {resendConfirmEmailMutation.isPending
+              ? "Submitting email..."
+              : "Submit Email"}
           </button>
 
           <p>

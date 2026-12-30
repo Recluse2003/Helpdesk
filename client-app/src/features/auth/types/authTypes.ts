@@ -41,6 +41,10 @@ export interface ForgotPasswordRequest {
   email: string;
 }
 
+export interface ResendConfirmEmailRequest {
+  email: string;
+}
+
 export interface ResetPasswordRequest {
   userId: string;
   code: string;

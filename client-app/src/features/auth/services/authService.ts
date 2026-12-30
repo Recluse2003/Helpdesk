@@ -5,6 +5,7 @@ import type {
   LoginResponse,
   RefreshResponse,
   RegisterRequest,
+  ResendConfirmEmailRequest,
   ResetPasswordRequest,
   User,
 } from "../types/authTypes";
@@ -67,6 +68,12 @@ export async function refreshAccessToken(): Promise<string> {
 
 export async function registerUser(request: RegisterRequest): Promise<void> {
   await authApi.post("/auth/register", request);
+}
+
+export async function resendConfirmEmail(
+  request: ResendConfirmEmailRequest,
+): Promise<void> {
+  await api.post("/auth/resend-confirmation-email", request);
 }
 
 export async function resetPassword(

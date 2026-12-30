@@ -13,7 +13,13 @@ import { useApiFormErrors } from "../../../shared/hooks/useApiFormErrors";
 export default function useTicketMutations(ticketId: string) {
   const queryClient = useQueryClient();
 
-  const { handleApiError, clearAllErrors } = useApiFormErrors();
+  const {
+    generalError,
+    fieldErrors,
+    handleApiError,
+    clearFieldError,
+    clearAllErrors,
+  } = useApiFormErrors();
 
   const replyMutation = useMutation({
     mutationFn: ({
@@ -139,5 +145,11 @@ export default function useTicketMutations(ticketId: string) {
     statusMutation,
     priorityMutation,
     resolutionMutation,
+
+    generalError,
+    fieldErrors,
+    handleApiError,
+    clearFieldError,
+    clearAllErrors,
   };
 }

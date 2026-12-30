@@ -203,7 +203,7 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Map all feature endpoints
+// Maps all endpoints
 app.MapFeatures();
 app.MapControllers();
 app.MapHub<HelpdeskHub>("/hubs/helpdesk");

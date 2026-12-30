@@ -2,9 +2,7 @@ import { useState } from "react";
 import type { RequestEscalationRequest } from "../../types/escalationApiTypes";
 import EscalationForm from "./components/EscalationForm";
 import styles from "./CreateEscalation.module.css";
-import { useApiFormErrors } from "../../../../shared/hooks/useApiFormErrors";
-import { useMutation } from "@tanstack/react-query";
-import { requestEscalation } from "../../services/escalationService";
+import useEscalationMutations from "../../hooks/useEscalationMutations";
 
 interface CreateEscalationPageProps {
   ticketId: string;
@@ -15,35 +13,21 @@ export default function CreateEscalationPage({
   ticketId,
   onSuccess,
 }: CreateEscalationPageProps) {
+  const {
+    requestEscalationMutation,
+    generalError,
+    fieldErrors,
+    clearFieldError,
+  } = useEscalationMutations({
+    onEscalationRequested: (escalationRequestId) => {
+      onSuccess?.(escalationRequestId);
+    },
+  });
+
   const [formData, setFormData] = useState<RequestEscalationRequest>({
     ticketId: ticketId,
     reason: "",
     proposedRecipientUserId: null,
-  });
-
-  const {
-    generalError,
-    fieldErrors,
-    handleApiError,
-    clearFieldError,
-    clearAllErrors,
-  } = useApiFormErrors();
-
-  const requestEscalationMutation = useMutation({
-    mutationFn: requestEscalation,
-
-    onMutate: () => {
-      clearAllErrors();
-    },
-
-    onSuccess: ({ escalationRequestId }) => {
-      console.log(escalationRequestId);
-      if (onSuccess) onSuccess(escalationRequestId);
-    },
-
-    onError: (err) => {
-      handleApiError(err);
-    },
   });
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {

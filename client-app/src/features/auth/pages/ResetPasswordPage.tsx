@@ -1,10 +1,9 @@
 import React, { useState } from "react";
-import { useApiFormErrors } from "../../../shared/hooks/useApiFormErrors";
 import { AuthFormInput } from "../components/AuthFormInput/AuthFormInput";
 import { Link } from "react-router";
 import styles from "./Auth.module.css";
 import { useSearchParams } from "react-router";
-import { resetPassword } from "../services/authService";
+import { useAuthMutations } from "../hooks/useAuthMutations";
 
 export default function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
@@ -18,16 +17,14 @@ export default function ResetPasswordPage() {
     string[]
   >([]);
 
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [isSuccess, setIsSuccess] = useState<boolean>(false);
-
   const {
+    resetPasswordMutation,
     generalError,
     fieldErrors,
     handleApiError,
     clearFieldError,
     clearAllErrors,
-  } = useApiFormErrors();
+  } = useAuthMutations();
 
   if (!userId || !code) {
     return (
@@ -55,24 +52,10 @@ export default function ResetPasswordPage() {
       return;
     }
 
-    setIsLoading(true);
-
-    try {
-      await resetPassword({
-        userId: userId,
-        code: code,
-        newPassword: newPassword,
-      });
-
-      setIsSuccess(true);
-    } catch (err: unknown) {
-      handleApiError(err);
-    } finally {
-      setIsLoading(false);
-    }
+    resetPasswordMutation.mutate({ userId, code, newPassword });
   }
 
-  if (isSuccess) {
+  if (resetPasswordMutation.isSuccess) {
     return (
       <>
         <h2>You have successfully reset your password</h2>
@@ -105,7 +88,7 @@ export default function ResetPasswordPage() {
             setNewPassword(e.target.value);
             clearFieldError("newPassword");
           }}
-          disabled={isLoading}
+          disabled={resetPasswordMutation.isPending}
           errors={fieldErrors.newPassword}
           autoComplete="new-password"
         />
@@ -119,13 +102,15 @@ export default function ResetPasswordPage() {
             setConfirmNewPassword(e.target.value);
             setConfirmNewPasswordError([]);
           }}
-          disabled={isLoading}
+          disabled={resetPasswordMutation.isPending}
           errors={confirmNewPasswordError}
           autoComplete="new-password"
         />
 
-        <button type="submit" disabled={isLoading}>
-          {isLoading ? "Submitting new password..." : "Submit New Password"}
+        <button type="submit" disabled={resetPasswordMutation.isPending}>
+          {resetPasswordMutation.isPending
+            ? "Submitting new password..."
+            : "Submit New Password"}
         </button>
 
         <p>

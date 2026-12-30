@@ -1,44 +1,21 @@
 import React, { useState } from "react";
-import { useApiFormErrors } from "../../../shared/hooks/useApiFormErrors";
 import { AuthFormInput } from "../components/AuthFormInput/AuthFormInput";
 import { Link } from "react-router";
 import styles from "./Auth.module.css";
-import { forgotPassword } from "../services/authService";
+import { useAuthMutations } from "../hooks/useAuthMutations";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState<string>("");
 
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [isSuccess, setIsSuccess] = useState<boolean>(false);
-
-  const {
-    generalError,
-    fieldErrors,
-    handleApiError,
-    clearFieldError,
-    clearAllErrors,
-  } = useApiFormErrors();
+  const { forgotPasswordMutation, generalError, fieldErrors, clearFieldError } =
+    useAuthMutations();
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    clearAllErrors();
-
-    setIsLoading(true);
-
-    try {
-      await forgotPassword({
-        email: email,
-      });
-
-      setIsSuccess(true);
-    } catch (err: unknown) {
-      handleApiError(err);
-    } finally {
-      setIsLoading(false);
-    }
+    forgotPasswordMutation.mutate({ email });
   }
 
-  if (isSuccess) {
+  if (forgotPasswordMutation.isSuccess) {
     return (
       <>
         <h2>Check your email</h2>
@@ -78,13 +55,15 @@ export default function ForgotPasswordPage() {
             setEmail(e.target.value);
             clearFieldError("email");
           }}
-          disabled={isLoading}
+          disabled={forgotPasswordMutation.isPending}
           errors={fieldErrors.email}
           autoComplete="email"
         />
 
-        <button type="submit" disabled={isLoading}>
-          {isLoading ? "Submitting email..." : "Submit Email"}
+        <button type="submit" disabled={forgotPasswordMutation.isPending}>
+          {forgotPasswordMutation.isPending
+            ? "Submitting email..."
+            : "Submit Email"}
         </button>
 
         <p>
