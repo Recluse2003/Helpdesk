@@ -49,7 +49,7 @@ export default function TicketEscalation({
           {activePopup === "create" && (
             <Popup
               onClose={() => setActivePopup(null)}
-              title="Create Escalation"
+              title="Create escalation request"
             >
               <CreateEscalationPage
                 ticketId={ticketId}
@@ -71,7 +71,10 @@ export default function TicketEscalation({
           </button>
 
           {activePopup === "view" && (
-            <Popup onClose={() => setActivePopup(null)} title="View Escalation">
+            <Popup
+              onClose={() => setActivePopup(null)}
+              title="View escalation request"
+            >
               <EscalationDetailsPage
                 escalationRequestId={activeEscalationId}
                 isRequester={isAssignedAgent}

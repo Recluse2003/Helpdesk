@@ -28,7 +28,7 @@ namespace Helpdesk.Api.Hubs
         /// Thrown when the user's identity is invalid, the ticket does not exist, or the user is not authorised to view 
         /// the ticket.
         /// </exception>
-        public async Task JoinTicketRoom(Guid ticketId)
+        public async Task JoinTicketGroup(Guid ticketId)
         {
             string? userIdClaim = Context.User?.FindFirstValue(ClaimTypes.NameIdentifier);
 
@@ -53,7 +53,7 @@ namespace Helpdesk.Api.Hubs
         /// Removes the current connection from a specified ticket's SignalR groups.
         /// </summary>
         /// <param name="ticketId">The unique identifier of the ticket to leave.</param>
-        public async Task LeaveTicketRoom(Guid ticketId)
+        public async Task LeaveTicketGroup(Guid ticketId)
         {
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, GetTicketGroup(ticketId));
 

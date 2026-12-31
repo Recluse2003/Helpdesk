@@ -1,4 +1,4 @@
-import styles from "./EscalationRequestActions.module.css";
+import styles from "./EscalationRequestDetails.module.css";
 
 interface EscalationRequestActionsProps {
   canWithdraw: boolean;

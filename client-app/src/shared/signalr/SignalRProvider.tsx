@@ -20,7 +20,7 @@ export default function SignalRProvider({ children }: SignalRProviderProps) {
     }
 
     const newConnection = new HubConnectionBuilder()
-      .withUrl("/hubs/Helpdesk", {
+      .withUrl("/hubs/helpdesk", {
         accessTokenFactory: () => getAccessToken() ?? "",
       })
       .withAutomaticReconnect()

@@ -100,9 +100,11 @@ namespace Helpdesk.Api.Features.Escalations.GetEscalationDetails
 
                 escalationRequest.RequestedByUserId,
                 requester?.DisplayName ?? "Unknown user",
+                null,
 
                 escalationRequest.ProposedRecipientUserId,
                 proposedRecipient?.DisplayName,
+                null,
 
                 escalationRequest.Reason,
 
@@ -110,9 +112,11 @@ namespace Helpdesk.Api.Features.Escalations.GetEscalationDetails
 
                 escalationRequest.RespondedByUserId,
                 respondedBy?.DisplayName,
+                null,
 
                 escalationRequest.NewSupportAgentId,
                 newSupportAgent?.DisplayName,
+                null,
 
                 escalationRequest.ResponseReason,
 

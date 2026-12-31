@@ -1,10 +1,10 @@
 import { useState } from "react";
-import type { RequestEscalationRequest } from "../../../types/escalationApiTypes";
-import styles from "../CreateEscalation.module.css";
-import type { AgentSearchResult } from "../../../../agents/types/agentTypes";
-import AgentSearchBar from "../../../../agents/components/AgentSearchBar/AgentSearchBar";
-import TicketUserDisplay from "../../../../tickets/components/TicketUserDisplay/TicketUserDisplay";
+import styles from "./CreateEscalation.module.css";
 import { X } from "lucide-react";
+import type { RequestEscalationRequest } from "../../types/escalationApiTypes";
+import type { AgentSearchResult } from "../../../agents/types/agentTypes";
+import AgentSearchBar from "../../../agents/components/AgentSearchBar/AgentSearchBar";
+import TicketUserDisplay from "../../../tickets/components/TicketUserDisplay/TicketUserDisplay";
 
 interface EscalationFormProps {
   formData: RequestEscalationRequest;

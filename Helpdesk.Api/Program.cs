@@ -58,8 +58,6 @@ builder.Services.AddMediatR(configuration =>
 });
 builder.Services.AddValidatorsFromAssembly(apiAssembly);
 
-builder.Services.AddSignalR();
-
 // Persistence setup
 builder.Services.AddDbContext<HelpdeskDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Helpdesk"))
@@ -116,6 +114,18 @@ catch (FormatException ex)
 if (key.Length < 32)
     throw new InvalidOperationException("The JWT signing key must contain at least 32 bytes.");
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:5173")
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
+});
+
 // Authentication & Authorization
 builder.Services
     .AddAuthentication(options =>
@@ -142,6 +152,24 @@ builder.Services
 
             RoleClaimType = ClaimTypes.Role,
             NameClaimType = ClaimTypes.Name
+        };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var accessToken = context.Request.Query["access_token"];
+
+                var path = context.HttpContext.Request.Path;
+
+                if (!string.IsNullOrEmpty(accessToken) &&
+                    path.StartsWithSegments("/hubs/helpdesk"))
+                {
+                    context.Token = accessToken;
+                }
+
+                return Task.CompletedTask;
+            }
         };
     });
 
@@ -200,6 +228,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("Frontend");
+
 app.UseAuthentication();
 app.UseAuthorization();
 

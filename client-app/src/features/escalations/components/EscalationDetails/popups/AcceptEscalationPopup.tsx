@@ -6,7 +6,7 @@ import TicketUserDisplay from "../../../../tickets/components/TicketUserDisplay/
 import AgentSearchBar from "../../../../agents/components/AgentSearchBar/AgentSearchBar";
 import { X } from "lucide-react";
 
-interface ActiveEscalationPopupProps {
+interface AcceptEscalationPopupProps {
   onClose: () => void;
   onConfirm: (newSupportAgentId: string, responseReason: string) => void;
   proposedAgentId: string | null;
@@ -15,14 +15,14 @@ interface ActiveEscalationPopupProps {
   isLoading: boolean;
 }
 
-export default function ActiveEscalationPopup({
+export default function AcceptEscalationPopup({
   onClose,
   onConfirm,
   proposedAgentId,
   proposedAgentDisplayName,
   proposedAgentImageUrl,
   isLoading,
-}: ActiveEscalationPopupProps) {
+}: AcceptEscalationPopupProps) {
   const [selectedAgent, setSelectedAgent] = useState<AgentSearchResult | null>(
     proposedAgentId
       ? {
@@ -35,9 +35,10 @@ export default function ActiveEscalationPopup({
   const [response, setResponse] = useState<string>("");
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    if (!selectedAgent) return;
-
     e.preventDefault();
+
+    if (!selectedAgent || isLoading) return;
+
     onConfirm(selectedAgent.agentId, response.trim());
   };
 
@@ -63,8 +64,9 @@ export default function ActiveEscalationPopup({
               type="button"
               onClick={() => setSelectedAgent(null)}
               disabled={isLoading}
+              aria-label="Remove selected agent"
             >
-              <X fontSize={20} />
+              <X size={20} />
             </button>
           </div>
         )}
