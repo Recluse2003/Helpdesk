@@ -43,6 +43,6 @@ export interface SearchAgentsRequest {
 export interface AgentSearchResult {
   agentId: string;
   agentDisplayName: string;
-  agentEmail: string;
+  agentEmail?: string | null;
   agentImageUrl: string | null;
 }

@@ -1,24 +1,40 @@
 import { useQuery } from "@tanstack/react-query";
 import { getEscalationDetails } from "../../services/escalationService";
 import styles from "./EscalationRequestDetails.module.css";
-import EscalationStatusBadge from "../../components/EscalationStatusBadge/EscalationStatusBadge";
+import EscalationStatusBadge from "../EscalationStatusBadge/EscalationStatusBadge";
 import TicketUserDisplay from "../../../tickets/components/TicketUserDisplay/TicketUserDisplay";
 import { formatDateTime } from "../../../../shared/utils/dateUtils";
 import { EscalationRequestStatus } from "../../types/escalationTypes";
+import EscalationRequestActions from "./EscalationRequestActions";
+import { useState } from "react";
+import WithdrawEscalationPopup from "./popups/WithdrawEscalationPopup";
+import RejectEscalationPopup from "./popups/RejectEscalationPopup";
+import useEscalationMutations from "../../hooks/useEscalationMutations";
+import AcceptEscalationPopup from "./popups/AcceptEscalationPopup";
 
-interface EscalationRequestDetailsProp {
+interface EscalationRequestDetailsProps {
   escalationRequestId: string;
   showTicketDetails?: boolean;
   isRequester: boolean;
   isAdmin: boolean;
 }
 
-export default function EscalationDetailsPage({
+export default function EscalationRequestDetails({
   escalationRequestId,
   showTicketDetails = false,
   isRequester,
   isAdmin,
-}: EscalationRequestDetailsProp) {
+}: EscalationRequestDetailsProps) {
+  type EscalationActionPopup = "withdraw" | "accept" | "reject" | null;
+
+  const [activePopup, setActivePopup] = useState<EscalationActionPopup>(null);
+
+  const {
+    withdrawEscalationMutation,
+    acceptEscalationMutation,
+    rejectEscalationMutation,
+  } = useEscalationMutations();
+
   const {
     data: escalationData,
     isLoading,
@@ -28,6 +44,42 @@ export default function EscalationDetailsPage({
     queryFn: () => getEscalationDetails(escalationRequestId),
     enabled: !!escalationRequestId,
   });
+
+  const handleWithdraw = () => {
+    withdrawEscalationMutation.mutate(escalationRequestId, {
+      onSuccess: () => {
+        setActivePopup(null);
+      },
+    });
+  };
+
+  const handleAccept = (newSupportAgentId: string, responseReason: string) => {
+    acceptEscalationMutation.mutate(
+      {
+        escalationRequestId,
+        request: { newSupportAgentId, responseReason },
+      },
+      {
+        onSuccess: () => {
+          setActivePopup(null);
+        },
+      },
+    );
+  };
+
+  const handleReject = (responseReason: string) => {
+    rejectEscalationMutation.mutate(
+      {
+        escalationRequestId,
+        request: { responseReason: responseReason },
+      },
+      {
+        onSuccess: () => {
+          setActivePopup(null);
+        },
+      },
+    );
+  };
 
   if (isLoading) {
     return <div>Loading escalation request...</div>;
@@ -138,19 +190,42 @@ export default function EscalationDetailsPage({
         )}
 
         {(canWithdraw || canRespond) && (
-          <div className={styles.actions}>
-            {canWithdraw && <button></button>}
-
-            {canRespond && (
-              <>
-                <button></button>
-
-                <button></button>
-              </>
-            )}
-          </div>
+          <EscalationRequestActions
+            canWithdraw={canWithdraw}
+            canRespond={canRespond}
+            onWithdraw={() => setActivePopup("withdraw")}
+            onAccept={() => setActivePopup("accept")}
+            onReject={() => setActivePopup("reject")}
+          />
         )}
       </div>
+
+      {activePopup === "withdraw" && (
+        <WithdrawEscalationPopup
+          onClose={() => setActivePopup(null)}
+          onConfirm={handleWithdraw}
+          isLoading={withdrawEscalationMutation.isPending}
+        />
+      )}
+
+      {activePopup === "accept" && (
+        <AcceptEscalationPopup
+          onClose={() => setActivePopup(null)}
+          onConfirm={handleAccept}
+          proposedAgentId={escalationData.proposedRecipientUserId}
+          proposedAgentDisplayName={escalationData.proposedRecipientDisplayName}
+          proposedAgentImageUrl={escalationData.proposedRecipientImageUrl}
+          isLoading={acceptEscalationMutation.isPending}
+        />
+      )}
+
+      {activePopup === "reject" && (
+        <RejectEscalationPopup
+          onClose={() => setActivePopup(null)}
+          onConfirm={handleReject}
+          isLoading={rejectEscalationMutation.isPending}
+        />
+      )}
     </div>
   );
 }

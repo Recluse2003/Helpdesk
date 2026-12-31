@@ -1,8 +1,8 @@
 import { useState } from "react";
 import Popup from "../../../../../shared/components/Popup/Popup";
 import { Link } from "react-router";
-import EscalationDetailsPage from "../../../../escalations/pages/EscalationDetails/EscalationRequestDetails";
-import CreateEscalationPage from "../../../../escalations/pages/CreateEscalation/CreateEscalationPage";
+import EscalationDetailsPage from "../../../../escalations/components/EscalationDetails/EscalationRequestDetails";
+import CreateEscalationPage from "../../../../escalations/components/CreateEscalation/CreateEscalationPage";
 
 interface TicketEscalationProps {
   ticketId: string;
@@ -72,7 +72,11 @@ export default function TicketEscalation({
 
           {activePopup === "view" && (
             <Popup onClose={() => setActivePopup(null)} title="View Escalation">
-              <EscalationDetailsPage escalationRequestId={activeEscalationId} />
+              <EscalationDetailsPage
+                escalationRequestId={activeEscalationId}
+                isRequester={isAssignedAgent}
+                isAdmin={isAdministrator}
+              />
             </Popup>
           )}
         </section>

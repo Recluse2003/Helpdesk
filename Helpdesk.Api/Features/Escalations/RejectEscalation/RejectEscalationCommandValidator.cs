@@ -18,8 +18,8 @@ namespace Helpdesk.Api.Features.Escalations.RejectEscalation
                 .WithMessage("The escalation request must be specified.");
 
             RuleFor(x => x.ResponseReason)
-                .MaximumLength(5000)
-                .WithMessage("An escalation response reason cannot exceed 5000 characters.");
+                .MaximumLength(1000)
+                .WithMessage("An escalation response reason cannot exceed 1000 characters.");
         }
     }
 }

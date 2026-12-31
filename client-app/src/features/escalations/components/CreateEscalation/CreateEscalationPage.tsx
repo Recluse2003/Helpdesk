@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { RequestEscalationRequest } from "../../types/escalationApiTypes";
-import EscalationForm from "./components/EscalationForm";
 import styles from "./CreateEscalation.module.css";
 import useEscalationMutations from "../../hooks/useEscalationMutations";
+import EscalationForm from "./EscalationForm";
 
 interface CreateEscalationPageProps {
   ticketId: string;

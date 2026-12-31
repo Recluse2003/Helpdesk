@@ -1,6 +1,15 @@
 import { useMutation } from "@tanstack/react-query";
 import { useApiFormErrors } from "../../../shared/hooks/useApiFormErrors";
-import { requestEscalation } from "../services/escalationService";
+import {
+  acceptEscalation,
+  rejectEscalation,
+  requestEscalation,
+  withdrawEscalation,
+} from "../services/escalationService";
+import type {
+  AcceptEscalationRequest,
+  RejectEscalationRequest,
+} from "../types/escalationApiTypes";
 
 interface UseEscalationMutationsOptions {
   onEscalationRequested?: (escalationRequestId: string) => void;
@@ -17,24 +26,54 @@ export default function useEscalationMutations({
     clearAllErrors,
   } = useApiFormErrors();
 
+  const acceptEscalationMutation = useMutation({
+    mutationFn: ({
+      escalationRequestId,
+      request,
+    }: {
+      escalationRequestId: string;
+      request: AcceptEscalationRequest;
+    }) => acceptEscalation(escalationRequestId, request),
+
+    onMutate: clearAllErrors,
+    onError: handleApiError,
+  });
+
+  const rejectEscalationMutation = useMutation({
+    mutationFn: ({
+      escalationRequestId,
+      request,
+    }: {
+      escalationRequestId: string;
+      request: RejectEscalationRequest;
+    }) => rejectEscalation(escalationRequestId, request),
+
+    onMutate: clearAllErrors,
+    onError: handleApiError,
+  });
+
   const requestEscalationMutation = useMutation({
     mutationFn: requestEscalation,
-
-    onMutate: () => {
-      clearAllErrors();
-    },
+    onMutate: clearAllErrors,
 
     onSuccess: ({ escalationRequestId }) => {
       onEscalationRequested?.(escalationRequestId);
     },
 
-    onError: (err) => {
-      handleApiError(err);
-    },
+    onError: handleApiError,
+  });
+
+  const withdrawEscalationMutation = useMutation({
+    mutationFn: withdrawEscalation,
+    onMutate: clearAllErrors,
+    onError: handleApiError,
   });
 
   return {
+    acceptEscalationMutation,
+    rejectEscalationMutation,
     requestEscalationMutation,
+    withdrawEscalationMutation,
 
     generalError,
     fieldErrors,
