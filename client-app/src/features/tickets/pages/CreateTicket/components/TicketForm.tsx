@@ -1,3 +1,4 @@
+import Button from "../../../../../shared/components/Button/Button";
 import type { CreateTicketRequest } from "../../../types/ticketApiTypes";
 import { TicketPriority } from "../../../types/ticketTypes";
 import styles from "../CreateTicket.module.css";
@@ -106,9 +107,13 @@ export default function TicketForm({
       </div>
 
       <div className={styles.formActions}>
-        <button type="submit" disabled={isLoading}>
-          {isLoading ? "Submitting ticket..." : "Submit ticket"}
-        </button>
+        <Button
+          disabled={isLoading}
+          isLoading={isLoading}
+          loadingChildren={"Submitting ticket..."}
+        >
+          Submit ticket
+        </Button>
       </div>
     </form>
   );

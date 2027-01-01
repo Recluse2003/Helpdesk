@@ -5,6 +5,7 @@ import type { RequestEscalationRequest } from "../../types/escalationApiTypes";
 import type { AgentSearchResult } from "../../../agents/types/agentTypes";
 import AgentSearchBar from "../../../agents/components/AgentSearchBar/AgentSearchBar";
 import UserDisplay from "../../../../shared/components/UserDisplay/UserDisplay";
+import Button from "../../../../shared/components/Button/Button";
 
 interface EscalationFormProps {
   formData: RequestEscalationRequest;
@@ -118,9 +119,13 @@ export default function EscalationForm({
       </div>
 
       <div className={styles.formActions}>
-        <button type="submit" disabled={isLoading}>
-          {isLoading ? "Submitting request..." : "Submit request"}
-        </button>
+        <Button
+          disabled={isLoading}
+          isLoading={isLoading}
+          loadingChildren={"Submitting request..."}
+        >
+          Submit request
+        </Button>
       </div>
     </form>
   );

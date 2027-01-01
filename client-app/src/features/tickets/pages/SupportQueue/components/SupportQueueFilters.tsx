@@ -3,6 +3,7 @@ import { TicketPriority, TicketStatus } from "../../../types/ticketTypes";
 import type { AssignmentFilter } from "../SupportQueuePage";
 import styles from "../SupportQueue.module.css";
 import { ticketStatusLabels } from "../../../utils/ticketStatusLabels";
+import Button from "../../../../../shared/components/Button/Button";
 
 interface SupportQueueFiltersProps {
   status?: TicketStatus;
@@ -149,9 +150,9 @@ export default function SupportQueueFilters({
           })}
         </fieldset>
 
-        <button type="button" onClick={onClearFilters}>
+        <Button size={"small"} onClick={onClearFilters}>
           Clear filters
-        </button>
+        </Button>
       </div>
     </>
   );
