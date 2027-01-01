@@ -4,15 +4,15 @@ import styles from "./CreateEscalation.module.css";
 import useEscalationMutations from "../../hooks/useEscalationMutations";
 import EscalationForm from "./EscalationForm";
 
-interface CreateEscalationPageProps {
+interface CreateEscalationProps {
   ticketId: string;
   onSuccess?: (escalationRequestId: string) => void;
 }
 
-export default function CreateEscalationPage({
+export default function CreateEscalation({
   ticketId,
   onSuccess,
-}: CreateEscalationPageProps) {
+}: CreateEscalationProps) {
   const {
     requestEscalationMutation,
     generalError,
@@ -39,7 +39,6 @@ export default function CreateEscalationPage({
 
   return (
     <div className={styles.content}>
-      <h2>Request Escalation</h2>
       <p>
         Describe the reason why you believe the issue should be passed to
         another agent.

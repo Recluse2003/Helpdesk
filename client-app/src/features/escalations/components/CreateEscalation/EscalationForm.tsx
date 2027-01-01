@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import type { RequestEscalationRequest } from "../../types/escalationApiTypes";
 import type { AgentSearchResult } from "../../../agents/types/agentTypes";
 import AgentSearchBar from "../../../agents/components/AgentSearchBar/AgentSearchBar";
-import TicketUserDisplay from "../../../tickets/components/TicketUserDisplay/TicketUserDisplay";
+import UserDisplay from "../../../../shared/components/UserDisplay/UserDisplay";
 
 interface EscalationFormProps {
   formData: RequestEscalationRequest;
@@ -63,16 +63,19 @@ export default function EscalationForm({
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate>
-      {generalError && <div role="alert">{generalError}</div>}
+    <form className={styles.createForm} onSubmit={onSubmit} noValidate>
+      {generalError && (
+        <div className={styles.error} role="alert">
+          {generalError}
+        </div>
+      )}
 
       <div className={styles.formField}>
         <label htmlFor="reason">Reason for escalation</label>
 
-        <input
+        <textarea
           id="reason"
           name="reason"
-          type="text"
           value={formData.reason}
           onChange={handleChange}
           disabled={isLoading}
@@ -80,20 +83,23 @@ export default function EscalationForm({
         />
 
         {fieldErrors.reason?.map((error, index) => (
-          <p key={index} className={styles.fieldError}>
+          <p key={index} className={styles.error}>
             {error}
           </p>
         ))}
       </div>
 
       <div className={styles.formField}>
-        <label htmlFor="proposedAgent">Reason for escalation</label>
+        <label htmlFor="proposedAgent">
+          Proposed new agent{" "}
+          <span className={styles.mutedText}>(optional)</span>
+        </label>
 
         {!selectedAgent ? (
           <AgentSearchBar onSelect={handleAgentSelect} />
         ) : (
           <div className={styles.agentSearchResult}>
-            <TicketUserDisplay
+            <UserDisplay
               userId={selectedAgent.agentId}
               displayName={selectedAgent.agentDisplayName}
               imageUrl={selectedAgent.agentImageUrl}

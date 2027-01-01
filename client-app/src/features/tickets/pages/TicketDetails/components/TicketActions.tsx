@@ -4,7 +4,7 @@ import { TicketPriority, TicketStatus } from "../../../types/ticketTypes";
 import { ticketStatusLabels } from "../../../utils/ticketStatusLabels";
 import AgentSearchBar from "../../../../agents/components/AgentSearchBar/AgentSearchBar";
 import type { AgentSearchResult } from "../../../../agents/types/agentTypes";
-import TicketUserDisplay from "../../../components/TicketUserDisplay/TicketUserDisplay";
+import UserDisplay from "../../../../../shared/components/UserDisplay/UserDisplay";
 import styles from "../TicketDetails.module.css";
 
 interface TicketActionsProps {
@@ -80,7 +80,7 @@ export default function TicketActions({
                 <AgentSearchBar onSelect={setSelectedAgent} />
               ) : (
                 <div className={styles.agentSearchResult}>
-                  <TicketUserDisplay
+                  <UserDisplay
                     userId={selectedAgent.agentId}
                     displayName={selectedAgent.agentDisplayName}
                     imageUrl={selectedAgent.agentImageUrl}

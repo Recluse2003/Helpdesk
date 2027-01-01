@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import TicketUserDisplay from "../../../tickets/components/TicketUserDisplay/TicketUserDisplay";
+import UserDisplay from "../../../../shared/components/UserDisplay/UserDisplay";
 import { useQuery } from "@tanstack/react-query";
 import { searchAgents } from "../../services/agentService";
 import styles from "./AgentSearchBar.module.css";
@@ -35,6 +35,7 @@ export default function AgentSearchBar({ onSelect }: AgentSearchBarProps) {
     <div className={styles.searchContainer}>
       <input
         type="text"
+        className={styles.searchBar}
         value={searchTerm}
         onChange={(e) => setSearchTerm(e.target.value)}
         placeholder="Search for an agent..."
@@ -51,7 +52,7 @@ export default function AgentSearchBar({ onSelect }: AgentSearchBarProps) {
             type="button"
             onClick={() => onSelect(agent)}
           >
-            <TicketUserDisplay
+            <UserDisplay
               displayName={agent.agentDisplayName}
               email={agent.agentEmail}
               imageUrl={agent.agentImageUrl}

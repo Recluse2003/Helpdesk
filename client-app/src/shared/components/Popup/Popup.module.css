@@ -24,9 +24,28 @@
 .popupHeader {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     color: var(--card-text);
+    margin-bottom: 0.5rem;
+}
+
+.popupHeader h2 {
+    font-size: 1.25rem;
+    margin: 0px;
 }
 
 .popupCloseButton {
+    display: flex;
+    align-items: center;
     margin-left: auto;
+    padding: 0.3rem;
+    background-color: transparent;
+    border: none;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.popupCloseButton:hover {
+    background-color: var(--card-text-muted);
 }

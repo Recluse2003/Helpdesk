@@ -1,6 +1,6 @@
 import TicketPriorityBadge from "../../../components/TicketPriorityBadge/TicketPriorityBadge";
 import TicketStatusBadge from "../../../components/TicketStatusBadge/TicketStatusBadge";
-import TicketUserDisplay from "../../../components/TicketUserDisplay/TicketUserDisplay";
+import UserDisplay from "../../../../../shared/components/UserDisplay/UserDisplay";
 import { Link } from "react-router";
 import { formatDateTime } from "../../../../../shared/utils/dateUtils";
 import type { QueueTicketDto } from "../../../types/ticketApiTypes";
@@ -27,7 +27,7 @@ export default function SupportQueueTableRow({
       </td>
 
       <td>
-        <TicketUserDisplay
+        <UserDisplay
           displayName={queueTicket.createdByDisplayName}
           imageUrl={queueTicket.createdByImageUrl}
           userId={queueTicket.createdById}
@@ -36,7 +36,7 @@ export default function SupportQueueTableRow({
 
       <td>
         {queueTicket.assignedAgentDisplayName ? (
-          <TicketUserDisplay
+          <UserDisplay
             displayName={queueTicket.assignedAgentDisplayName}
             imageUrl={queueTicket.assignedAgentImageUrl}
             userId={queueTicket.assignedAgentId}

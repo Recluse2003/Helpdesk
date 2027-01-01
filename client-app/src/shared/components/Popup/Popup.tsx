@@ -28,8 +28,6 @@ export default function Popup({ title, onClose, children }: PopupProps) {
           </button>
         </div>
 
-        <hr />
-
         <div className={styles.popupContent}>{children}</div>
       </div>
     </div>

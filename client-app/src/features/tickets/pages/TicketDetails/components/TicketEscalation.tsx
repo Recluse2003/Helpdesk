@@ -2,7 +2,7 @@ import { useState } from "react";
 import Popup from "../../../../../shared/components/Popup/Popup";
 import { Link } from "react-router";
 import EscalationDetailsPage from "../../../../escalations/components/EscalationDetails/EscalationRequestDetails";
-import CreateEscalationPage from "../../../../escalations/components/CreateEscalation/CreateEscalationPage";
+import CreateEscalation from "../../../../escalations/components/CreateEscalation/CreateEscalation";
 
 interface TicketEscalationProps {
   ticketId: string;
@@ -51,7 +51,7 @@ export default function TicketEscalation({
               onClose={() => setActivePopup(null)}
               title="Create escalation request"
             >
-              <CreateEscalationPage
+              <CreateEscalation
                 ticketId={ticketId}
                 onSuccess={handleEscalationRequested}
               />

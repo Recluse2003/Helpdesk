@@ -1,5 +1,5 @@
 import { Lock } from "lucide-react";
-import TicketUserDisplay from "../../../components/TicketUserDisplay/TicketUserDisplay";
+import UserDisplay from "../../../../../shared/components/UserDisplay/UserDisplay";
 import { formatTime } from "../../../../../shared/utils/dateUtils";
 import styles from "../TicketDetails.module.css";
 import type { TicketTimelineItemDto } from "../../../types/ticketApiTypes";
@@ -16,7 +16,7 @@ export default function TicketMessage({ message }: TicketMessageProps) {
       }`}
     >
       <div className={styles.ticketMessageHeader}>
-        <TicketUserDisplay
+        <UserDisplay
           displayName={message.actorDisplayName}
           imageUrl={message.actorImageUrl}
           userId={message.actorUserId}

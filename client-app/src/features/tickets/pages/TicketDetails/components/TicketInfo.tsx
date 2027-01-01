@@ -1,6 +1,6 @@
 import TicketPriorityBadge from "../../../components/TicketPriorityBadge/TicketPriorityBadge";
 import TicketStatusBadge from "../../../components/TicketStatusBadge/TicketStatusBadge";
-import TicketUserDisplay from "../../../components/TicketUserDisplay/TicketUserDisplay";
+import UserDisplay from "../../../../../shared/components/UserDisplay/UserDisplay";
 import type { TicketPriority, TicketStatus } from "../../../types/ticketTypes";
 import { formatDateTime } from "../../../../../shared/utils/dateUtils";
 import styles from "../TicketDetails.module.css";
@@ -39,14 +39,14 @@ export default function TicketInfo({
       <hr />
 
       <h3>Requester</h3>
-      <TicketUserDisplay
+      <UserDisplay
         displayName={createdByDisplayName}
         imageUrl={createdByImageUrl}
       />
 
       <h3>Assigned To</h3>
       {assignedToDisplayName ? (
-        <TicketUserDisplay
+        <UserDisplay
           displayName={assignedToDisplayName}
           imageUrl={assignedToImageUrl}
         />

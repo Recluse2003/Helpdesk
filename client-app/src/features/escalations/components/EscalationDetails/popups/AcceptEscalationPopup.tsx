@@ -2,7 +2,7 @@ import styles from "./EscalationPopup.module.css";
 import Popup from "../../../../../shared/components/Popup/Popup";
 import { useState } from "react";
 import type { AgentSearchResult } from "../../../../agents/types/agentTypes";
-import TicketUserDisplay from "../../../../tickets/components/TicketUserDisplay/TicketUserDisplay";
+import UserDisplay from "../../../../../shared/components/UserDisplay/UserDisplay";
 import AgentSearchBar from "../../../../agents/components/AgentSearchBar/AgentSearchBar";
 import { X } from "lucide-react";
 
@@ -54,7 +54,7 @@ export default function AcceptEscalationPopup({
           <AgentSearchBar onSelect={setSelectedAgent} />
         ) : (
           <div className={styles.agentSearchResult}>
-            <TicketUserDisplay
+            <UserDisplay
               userId={selectedAgent.agentId}
               displayName={selectedAgent.agentDisplayName}
               imageUrl={selectedAgent.agentImageUrl}

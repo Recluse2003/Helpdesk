@@ -1,18 +1,18 @@
 import { UserRound } from "lucide-react";
-import styles from "./TicketUserDisplay.module.css";
+import styles from "./UserDisplay.module.css";
 
-interface TicketUserDisplayProps {
-  displayName: string; 
+interface UserDisplayProps {
+  displayName: string;
   imageUrl: string | null;
   userId?: string | null;
   email?: string | null;
 }
 
-export default function TicketUserDisplay({
+export default function UserDisplay({
   displayName,
   imageUrl,
   email,
-}: TicketUserDisplayProps) {
+}: UserDisplayProps) {
   return (
     <div className={styles.ticketUser}>
       <div className={styles.avatar}>
@@ -22,9 +22,7 @@ export default function TicketUserDisplay({
       <div className={styles.userDetails}>
         <span className={styles.displayName}>{displayName}</span>
 
-        { email && (
-          <span className={styles.email}>{email}</span>
-        )}
+        {email && <span className={styles.email}>{email}</span>}
       </div>
     </div>
   );

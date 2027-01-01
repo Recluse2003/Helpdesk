@@ -4,11 +4,24 @@
     z-index: 50;
 }
 
-.searchContainer input {
+.searchBar {
     width: 100%;
+    padding: 12px 14px;
     background-color: var(--card-input-background);
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
     color: var(--card-input-text);
+    font: inherit;
+    font-size: 0.9rem;
+    transition: border-color 0.2s ease;
+    transition: border-radius 0.3s ease;
     z-index: 50;
+}
+
+.searchBar:focus {
+    outline: none;
+    border-color: var(--button-primary-background-hover);
+    border-radius: 8px 8px 0 0;
 }
 
 .dropdown {
@@ -21,19 +34,35 @@
 
     background-color: var(--card-input-background);
     color: var(--card-input-text);
-    border: 1px solid var(--card-border);
-    border-radius: 6px;
+    border-radius: 8px;
     box-shadow: 0 4px 10px rgb(0 0 0 / 10%);
     max-height: 250px;
     overflow-y: auto;
 }
 
-.dropdown button {
+.dropdown button:last-child {
+    border-radius: 0 0 8px 8px;
+    border-bottom: 1px solid var(--card-border);
+}
+
+.dropdown button, .dropdown p {
     display: block;
     width: 100%;
     padding: 8px;
-    border: none;
+    border-top: 0px solid;
+    border-left: 1px solid var(--card-border);
+    border-right: 1px solid var(--card-border);
     background: none;
     text-align: left;
+    transition: background-color 0.3s;
     cursor: pointer;
+}
+
+.dropdown p {
+    cursor: default;
+    border-radius: 0 0 8px 8px;
+}
+
+.dropdown button:hover, .dropdown p:hover {
+    background-color: var(--card-background);
 }

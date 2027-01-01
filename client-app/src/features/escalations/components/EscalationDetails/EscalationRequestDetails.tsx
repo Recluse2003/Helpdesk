@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getEscalationDetails } from "../../services/escalationService";
 import styles from "./EscalationRequestDetails.module.css";
 import EscalationStatusBadge from "../EscalationStatusBadge/EscalationStatusBadge";
-import TicketUserDisplay from "../../../tickets/components/TicketUserDisplay/TicketUserDisplay";
+import UserDisplay from "../../../../shared/components/UserDisplay/UserDisplay";
 import { formatDateTime } from "../../../../shared/utils/dateUtils";
 import { EscalationRequestStatus } from "../../types/escalationTypes";
 import EscalationRequestActions from "./EscalationRequestActions";
@@ -121,7 +121,7 @@ export default function EscalationRequestDetails({
 
       <div>
         <h3>Requested by</h3>
-        <TicketUserDisplay
+        <UserDisplay
           userId={escalationData.requestedByUserId}
           displayName={escalationData.requestedByDisplayName}
           imageUrl={escalationData.requestedByImageUrl}
@@ -130,7 +130,7 @@ export default function EscalationRequestDetails({
         <h3>Proposed recipient</h3>
 
         {escalationData.proposedRecipientUserId ? (
-          <TicketUserDisplay
+          <UserDisplay
             userId={escalationData.proposedRecipientUserId}
             displayName={
               escalationData.proposedRecipientDisplayName ?? "unknown"
@@ -144,7 +144,7 @@ export default function EscalationRequestDetails({
         {escalationData.newSupportAgentId && (
           <>
             <h3>New assigned agent</h3>
-            <TicketUserDisplay
+            <UserDisplay
               userId={escalationData.newSupportAgentId}
               displayName={
                 escalationData.newSupportAgentDisplayName ?? "unknown"
@@ -171,7 +171,7 @@ export default function EscalationRequestDetails({
               <h3>Response</h3>
 
               {escalationData.respondedByUserId && (
-                <TicketUserDisplay
+                <UserDisplay
                   userId={escalationData.respondedByUserId}
                   displayName={
                     escalationData.respondedByDisplayName ?? "Unknown"
